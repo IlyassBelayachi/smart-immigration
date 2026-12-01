@@ -22,3 +22,6 @@
 {"q": "What is the best pizza restaurant in Casablanca?", "country": null, "expect": null}
 {"q": "German blue card salary threshold for engineers", "country": null, "expect": null}
 {"q": "Australian skilled migration points test", "country": null, "expect": null}
+{"q": "How much is the SEVIS fee for an F-1 student?", "country": "CA", "expect": null, "filtered_only": true}
+{"q": "What is the Schengen visa fee for an adult?", "country": "US", "expect": null, "filtered_only": true}
+{"q": "How long is the VLS-TS student visa valid?", "country": "CA", "expect": null, "filtered_only": true}

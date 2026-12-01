@@ -83,6 +83,19 @@ class LexicalIndex:
         self._sets = [set(t) for t in self._tokens]
         self._bm25 = BM25Okapi(self._tokens)
 
+    def named_terms(self, question: str) -> set[str]:
+        """Sigles et numeros ecrits tels quels dans la question (SEVIS, VLS-TS, I-20, PAL) qui existent dans le corpus.
+
+        Ils designent le sujet exact : un passage qui n'en contient aucun ne doit pas repondre,
+        meme s'il partage des mots courants (« fee », « student »). Un sigle absent du corpus n'est pas exige.
+        """
+        raw = re.findall(r"\b[A-Z][A-Z0-9]{2,}\b|\b[A-Z]{1,4}-[A-Z0-9]+\b|\b\w*\d\w*\b", question)
+        out = set()
+        for token in {t for r in raw for t in content_tokens(r)}:
+            if any(token in present for present in self._sets):
+                out.add(token)
+        return out
+
     def scores(self, query: str) -> tuple[np.ndarray, list[float]]:
         """Score BM25 et couverture de chaque passage pour la question."""
         q = content_tokens(query)
