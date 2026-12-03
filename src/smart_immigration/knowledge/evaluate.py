@@ -25,6 +25,8 @@ def evaluate(index, questions: list[dict], use_country: bool = False) -> dict:
     hit = abstain_ok = n_in = n_out = 0
     misses = []
     for q in questions:
+        if q.get("filtered_only") and not use_country:
+            continue  # question qui n'a de sens qu'avec le filtre pays (fuite entre pays)
         r = answer(index, q["q"], 3, q["country"] if use_country else None)
         if q["expect"] is None:
             n_out += 1
