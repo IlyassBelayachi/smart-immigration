@@ -118,3 +118,40 @@ def test_api_filters_and_health():
     assert ok["answered"] and ok["evidence"][0]["country"] == "US"
     no = client.post("/ask", json={"question": "How much is the SEVIS fee?", "country": "FR"}).json()
     assert not no["answered"]
+
+
+def test_acronym_must_be_present_in_the_passage():
+    """« SEVIS » n'existe que dans les passages americains : un passage canadien sur les frais ne doit pas repondre."""
+    idx = LexicalIndex(load_chunks())
+    q = "How much is the SEVIS fee for an F-1 student?"
+    assert "sevis" in idx.named_terms(q) and "fee" not in idx.named_terms(q)  # sigle oui, mot courant non
+    for wrong in ("CA", "FR", "SCHENGEN"):
+        assert not answer(idx, q, country=wrong).answered
+    assert answer(idx, q, country="US").answered
+
+
+def test_lowercase_common_words_are_not_required():
+    """« early » est rare dans le corpus mais ce n'est pas un sigle : il ne doit pas bloquer la bonne reponse."""
+    idx = LexicalIndex(load_chunks())
+    assert not idx.named_terms("How early can I apply for a Schengen visa before travelling?")
+    r = answer(idx, "How early can I apply for a Schengen visa before travelling?", country="SCHENGEN")
+    assert r.answered and r.evidence[0].source_id == "eu-apply-schengen-visa"
+
+
+def test_unknown_acronym_is_not_required():
+    idx = LexicalIndex(load_chunks())
+    assert not idx.named_terms("Who can apply for a XYZQ study permit?")
+
+
+def test_question_naming_another_country_is_refused_under_a_filter():
+    idx = LexicalIndex(load_chunks())
+    r = answer(idx, "What is the Schengen visa fee for an adult?", country="US")
+    assert not r.answered and "SCHENGEN" in r.abstention_reason
+    assert answer(idx, "What is the Schengen visa fee for an adult?", country="SCHENGEN").answered
+    assert answer(idx, "What is the Schengen visa fee for an adult?").answered  # sans filtre : pas de conflit
+
+
+def test_eval_includes_cross_country_leaks():
+    res = evaluate(LexicalIndex(load_chunks()), load_questions(), use_country=True)
+    n_out = int(res["abstentions correctes"].split("/")[1])
+    assert res["abstentions correctes"] == f"{n_out}/{n_out}" and n_out >= 6
