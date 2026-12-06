@@ -1,0 +1,38 @@
+country: IT
+pathway: mixed
+language: en
+seed_only: true  # passages rediges a la main (voir data/seed/seed_chunks.jsonl), pas d'ingestion automatique
+sources:
+  - source_id: it-study-in-italy-faq
+    title: "Studiare in Italia"
+    url: https://www.esteri.it/it/ministero/sportello_info/domandefrequenti/studiare-in-italia/
+    verified: true
+  - source_id: it-blue-card-circular-2024
+    title: "Carta blu UE: emanata il 28/03/2024 la circolare congiunta del MLPS e Ministero Interno"
+    url: https://lavoro.gov.it/priorita/pagine/carta-blu-ue-emanata-il-28032024-la-circolare-congiunta-del-MLPS-e-ministero-interno
+    verified: true
+  - source_id: it-work-entry-stay
+    title: "Ingresso e soggiorno per lavoro in Italia"
+    url: https://lavoro.gov.it/temi-e-priorita/immigrazione/focus-on/ingresso-e-soggiorno-per-lavoro-in-italia/Pagine/Ingresso-e-soggiorno-per-lavoro-in-Italia.aspx
+    verified: true
+  - source_id: it-schengen-visa-faq
+    title: "Sezione visti: entrare in Italia (domande frequenti)"
+    url: https://www.esteri.it/it/ministero/sportello_info/domandefrequenti/sezione_visti_entrare_in_italia/
+    verified: true
+  - source_id: it-family-reunification-vademecum
+    title: "Vademecum Ricongiungimento Familiare (Prefettura, Sportello Unico per l'Immigrazione)"
+    url: https://prefettura.interno.gov.it/sites/default/files/31/2024-01/vademecum_ricongiungimenti_familiari.docx
+    verified: true
+  - source_id: it-entry-facilitation-investors
+    title: "Facilitazioni per l'attrazione (investitori, startup, ricerca)"
+    url: https://www.esteri.it/it/servizi-consolari-e-visti/ingressosoggiornoinitalia/facilitazioni-per-l-attrazione/
+    verified: true
+  - source_id: it-startup-visa-hub
+    title: "Start-up innovative: programmi (Italia Startup Visa e Italia Startup Hub)"
+    url: https://www.mimit.gov.it/it/impresa/competitivita-e-nuove-imprese/start-up-innovative/programmi
+    page_modified: "2023-11-06"
+    verified: true
+  - source_id: it-protection-leaflet
+    title: "Protezione temporanea e protezione internazionale: volantino informativo (Prefettura)"
+    url: https://prefettura.interno.gov.it/sites/default/files/99/2024-05/versione_finale_volantino_ita.pdf
+    verified: true

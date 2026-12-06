@@ -59,6 +59,9 @@ COUNTRY_WORDS = {
     "US": {"usa", "american", "america", "states"},
     "SCHENGEN": {"schengen"},
     "FR": {"france", "french"},
+    "DE": {"germany", "german", "germans"},
+    "ES": {"spain", "spanish"},
+    "IT": {"italy", "italian", "italians"},
 }
 
 

@@ -25,3 +25,18 @@ Les pages `studyinthestates.dhs.gov` et `uscis.gov` n'ont pas pu être lues (ref
 
 ## Pas encore fait
 Seuils d'abstention non calibrés ; pas de LLM pour reformuler ; pas de règles de recommandation (checklist) pour US/Schengen/FR, seulement des réponses sourcées ; pages IRCC marquées `verified: false` à relire.
+
+## Allemagne, Espagne, Italie (décembre 2026)
+
+Choix : ce sont les pays de l'UE les plus demandés par les immigrants marocains (avec la France). Ils couvrent les 8 motifs de l'interface
+(études, travail, travail qualifié, famille, entrepreneur, visite, protection, autre).
+
+- Sources : uniquement des sites officiels (make-it-in-germany.com, auswaertiges-amt.de, bamf.de ; inclusion.gob.es, exteriores.gob.es ; esteri.it, lavoro.gov.it, prefettura.interno.gov.it, mimit.gov.it). Fichiers `data/sources_de.yaml`, `sources_es.yaml`, `sources_it.yaml`.
+- Les passages sont rédigés à la main dans `data/seed/seed_chunks.jsonl` (pages en espagnol/italien, mise en page différente de canada.ca). Les fichiers sources portent `seed_only: true` : `ingest` ne les télécharge pas et ne les écrase donc pas.
+- Montants vérifiés sur la page officielle le 2026-12-03 (ex. compte bloqué 11 904 €, Carte bleue 50 700 €). **À relire avant la soutenance** : chaque montant est daté de sa page.
+
+### Lacunes connues (à ne pas cacher)
+- Espagne : aucun passage sur l'asile/protection (la page du ministère de l'Intérieur n'a pas pu être lue) ni sur le séjour de longue durée.
+- Allemagne : le motif « visite » ne décrit que la procédure Schengen (la page ne liste pas les motifs touristiques/affaires) ; « protection » = 1 seul passage (BAMF).
+- Questions d'évaluation écrites par nous : la mesure est optimiste. À remplacer/compléter par des questions écrites par un humain.
+- Chine : pas encore couverte.
