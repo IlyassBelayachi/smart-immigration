@@ -49,8 +49,10 @@ def test_filter_is_case_insensitive_and_pathway_works():
 
 def test_each_country_answers_with_its_own_source():
     idx = LexicalIndex(load_chunks())
-    r = answer(idx, "How much is the SEVIS fee for an F-1 student?")
-    assert r.answered and r.evidence[0].source_id == "us-ice-i901-faq" and r.evidence[0].country == "US"
+    r = answer(idx, "How much is the SEVIS fee for an F-1 student?", country="US")
+    # deux sources americaines parlent des frais SEVIS : l'ordre exact depend de la taille du corpus
+    assert r.answered and {e.country for e in r.evidence} == {"US"}
+    assert "us-ice-i901-faq" in [e.source_id for e in r.evidence]
     # sans filtre pays, un passage d'un autre pays peut passer devant : le filtre sert a ca
     r = answer(idx, "How long can I stay with a Schengen visa?", country="SCHENGEN")
     assert r.answered and r.evidence[0].source_id == "eu-apply-schengen-visa"
@@ -118,3 +120,64 @@ def test_api_filters_and_health():
     assert ok["answered"] and ok["evidence"][0]["country"] == "US"
     no = client.post("/ask", json={"question": "How much is the SEVIS fee?", "country": "FR"}).json()
     assert not no["answered"]
+
+
+def test_acronym_must_be_present_in_the_passage():
+    """« SEVIS » n'existe que dans les passages americains : un passage canadien sur les frais ne doit pas repondre."""
+    idx = LexicalIndex(load_chunks())
+    q = "How much is the SEVIS fee for an F-1 student?"
+    assert "sevis" in idx.named_terms(q) and "fee" not in idx.named_terms(q)  # sigle oui, mot courant non
+    for wrong in ("CA", "FR", "SCHENGEN"):
+        assert not answer(idx, q, country=wrong).answered
+    assert answer(idx, q, country="US").answered
+
+
+def test_lowercase_common_words_are_not_required():
+    """« early » est rare dans le corpus mais ce n'est pas un sigle : il ne doit pas bloquer la bonne reponse."""
+    idx = LexicalIndex(load_chunks())
+    assert not idx.named_terms("How early can I apply for a Schengen visa before travelling?")
+    r = answer(idx, "How early can I apply for a Schengen visa before travelling?", country="SCHENGEN")
+    assert r.answered and r.evidence[0].source_id == "eu-apply-schengen-visa"
+
+
+def test_unknown_acronym_is_not_required():
+    idx = LexicalIndex(load_chunks())
+    assert not idx.named_terms("Who can apply for a XYZQ study permit?")
+
+
+def test_question_naming_another_country_is_refused_under_a_filter():
+    idx = LexicalIndex(load_chunks())
+    r = answer(idx, "What is the Schengen visa fee for an adult?", country="US")
+    assert not r.answered and "SCHENGEN" in r.abstention_reason
+    assert answer(idx, "What is the Schengen visa fee for an adult?", country="SCHENGEN").answered
+    assert answer(idx, "What is the Schengen visa fee for an adult?").answered  # sans filtre : pas de conflit
+
+
+def test_eval_includes_cross_country_leaks():
+    res = evaluate(LexicalIndex(load_chunks()), load_questions(), use_country=True)
+    n_out = int(res["abstentions correctes"].split("/")[1])
+    assert res["abstentions correctes"] == f"{n_out}/{n_out}" and n_out >= 6
+
+
+def test_new_countries_cover_every_interface_motive():
+    """Chaque pays europeen ajoute (DE, ES, IT) couvre les motifs de l'interface, sauf lacunes connues et documentees."""
+    motives = {"study", "work", "skilled_work", "family", "entrepreneur", "visit", "protection"}
+    known_gaps = {"ES": {"protection"}}  # pas de page officielle sur l'asile lue (interior.gob.es en erreur)
+    chunks = load_chunks()
+    for country in ("DE", "ES", "IT"):
+        have = {c.pathway for c in chunks if c.country == country}
+        assert motives - have == known_gaps.get(country, set()), country
+
+
+def test_new_countries_refuse_each_other():
+    idx = LexicalIndex(load_chunks())
+    assert not answer(idx, "What is the Blue Card salary threshold in Germany?", country="ES").answered
+    assert answer(idx, "What is the Blue Card salary threshold in Germany?", country="DE").answered
+
+
+def test_ingest_skips_seed_only_sources():
+    import yaml
+    from smart_immigration.knowledge.ingest import SOURCE_FILES
+
+    flags = {yaml.safe_load(p.read_text(encoding="utf-8"))["country"]: yaml.safe_load(p.read_text(encoding="utf-8")).get("seed_only") for p in SOURCE_FILES}
+    assert all(flags[c] for c in ("DE", "ES", "IT"))
