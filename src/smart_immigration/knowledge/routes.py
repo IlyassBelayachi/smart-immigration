@@ -7,6 +7,9 @@ from functools import lru_cache
 from fastapi import APIRouter
 
 from ..schemas import AskRequest, AskResponse
+from pydantic import BaseModel
+
+from .controller import Verdict, review
 from .qa import answer
 from .retrieval import CORPUS_PATH, LexicalIndex, load_chunks
 
@@ -38,3 +41,15 @@ def health() -> dict:
 @router.post("/ask", response_model=AskResponse)
 def ask(req: AskRequest) -> AskResponse:
     return answer(get_index(), req.question, req.top_k, req.country, req.pathway)
+
+
+class ControlledAnswer(BaseModel):
+    response: AskResponse
+    verdict: Verdict
+
+
+@router.post("/ask/controlled", response_model=ControlledAnswer)
+def ask_controlled(req: AskRequest) -> ControlledAnswer:
+    """Reponse du Chercheur relue par le Controleur. Si `verdict.status` = blocked, l'interface ne montre pas la reponse."""
+    resp = answer(get_index(), req.question, req.top_k, req.country, req.pathway)
+    return ControlledAnswer(response=resp, verdict=review(resp, req.country))

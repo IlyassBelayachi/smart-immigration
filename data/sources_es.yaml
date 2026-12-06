@@ -1,0 +1,37 @@
+country: ES
+pathway: mixed
+language: en
+seed_only: true  # passages rediges a la main (voir data/seed/seed_chunks.jsonl), pas d'ingestion automatique
+sources:
+  - source_id: es-work-employee-initial
+    title: "Sheet 12 - Initial Authorization of Temporary Residence and Employment (Migrations)"
+    url: https://www.inclusion.gob.es/en/web/migraciones/w/autorizacion-inicial-de-residencia-temporal-y-trabajo-por-cuenta-ajena-hi-16-
+    verified: true
+  - source_id: es-family-reunification
+    title: "Sheet 8 - Authorization of temporary residence by family reunification (Migrations)"
+    url: https://www.inclusion.gob.es/en/web/migraciones/w/autorizacion-de-residencia-temporal-por-reagrupacion-familiar
+    verified: true
+  - source_id: es-highly-qualified-professionals
+    title: "Sheet 66 - Initial Authorization of Residence and Work for Highly Qualified Professionals (Migrations)"
+    url: https://www.inclusion.gob.es/en/web/migraciones/w/66.-autorizacion-inicial-de-residencia-y-trabajo-de-profesionales-altamente-cualificados
+    verified: true
+  - source_id: es-rabat-visa-procedure
+    title: "Procedimiento de solicitudes de visado (Consulate General of Spain in Rabat)"
+    url: https://www.exteriores.gob.es/Consulados/rabat/es/ServiciosConsulares/Paginas/Procedimiento-de-solicitudes-de-visado.aspx
+    verified: true
+  - source_id: es-study-stay-modifications
+    title: "Sheet 58 - Modifications from residence permits for higher education, secondary education, training activities or specialized health training (Migrations)"
+    url: https://www.inclusion.gob.es/en/web/migraciones/w/58.-modificaciones-desde-autorizaciones-de-estancia-por-estudios-superiores-ensenanza-secundaria-actividades-formativas-o-formacion-sanitaria-especializada
+    verified: true
+  - source_id: es-self-employed-initial
+    title: "Hoja 14 - Autorizacion inicial de residencia temporal y trabajo por cuenta propia (Migraciones)"
+    url: https://www.inclusion.gob.es/es/web/migraciones/w/autorizacion-inicial-de-residencia-temporal-y-trabajo-por-cuenta-propia
+    verified: true
+  - source_id: es-arraigo-social
+    title: "Hoja 28 - Autorizacion de residencia temporal por circunstancias excepcionales. Arraigo social (Migraciones)"
+    url: https://www.inclusion.gob.es/web/migraciones/w/autorizacion-residencia-temporal-por-circunstancias-excepcionales.-arraigo-social
+    verified: true
+  - source_id: es-research-residence
+    title: "Sheet 68 - Authorization of Temporary Residence and Research Work (Migrations)"
+    url: https://www.inclusion.gob.es/en/web/migraciones/w/68.-autorizacion-de-residencia-temporal-y-trabajo-para-investigacion
+    verified: true
