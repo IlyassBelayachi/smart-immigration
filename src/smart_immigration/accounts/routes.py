@@ -5,9 +5,10 @@ import hmac
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Literal
+from urllib.parse import quote
 
-from fastapi import APIRouter, Depends, HTTPException, Response
-from pydantic import BaseModel, Field, field_validator
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -15,7 +16,7 @@ from . import security
 from .common import (DUMMY_HASH, audit, clean_cin, clean_passport, current_user, email_confirmation_required,  # noqa: F401
                      public, require, start_session)
 from .db import get_session
-from .models import Decision, ImmigrationRequest, User
+from .models import Decision, ImmigrationRequest, RequestPdf, User
 from .orientation import interview
 from .recommend import COMMON, BY_MOTIVE, recommend, suggest
 from .recovery import router as recovery_router
@@ -137,7 +138,7 @@ def orientation(body: OrientationBody, user: User = Depends(require("candidate")
 
 
 class InterviewBody(BaseModel):
-    answers: list[str] = Field(default_factory=list, max_length=6)
+    answers: list[str] = Field(default_factory=list, max_length=24)
     confirmed: bool = False
 
     @field_validator("answers")
@@ -177,12 +178,46 @@ class RequestBody(BaseModel):
 def serialize(r: ImmigrationRequest) -> dict:
     return {"id": r.id, "user_id": r.user_id, "motive": r.motive, "destination": r.destination, "status": r.status,
             "profile": r.profile, "recommendation": r.recommendation, "created_at": r.created_at.isoformat(),
+            "original_pdf": {"filename": r.original_pdf.filename} if r.original_pdf else None,
             "decisions": [{"decision": d.decision, "reason": d.reason, "created_at": d.created_at.isoformat()}
                           for d in r.decisions]}
 
 
 @router.post("/requests", status_code=201)
 def create_request(body: RequestBody, user: User = Depends(require("candidate")), db: Session = Depends(get_session)):
+    return save_request(body, user, db)
+
+
+@router.post("/requests/with-pdf", status_code=201)
+def create_request_with_pdf(payload: str = Form(), pdf: UploadFile = File(),
+                            user: User = Depends(require("candidate")), db: Session = Depends(get_session)):
+    from ..dossier.documents import MAX_BYTES, extract_fields
+
+    if user.identity_status != "verified":
+        raise HTTPException(403, "Votre identité doit d'abord être vérifiée.")
+    try:
+        body = RequestBody.model_validate_json(payload)
+    except ValidationError as error:
+        raise HTTPException(422, "Les données de la demande sont invalides.") from error
+    extracted = body.profile.get("extracted_document")
+    if body.motive != "study" or body.destination != "CA" or not extracted:
+        raise HTTPException(422, "Le PDF original doit accompagner une pièce lue dans un dossier Canada–Études.")
+    if pdf.content_type != "application/pdf":
+        raise HTTPException(415, "Le format du document original doit être PDF.")
+    content = pdf.file.read(MAX_BYTES + 1)
+    if len(content) > MAX_BYTES:
+        raise HTTPException(413, "Le fichier dépasse la limite de 2 Mio.")
+    try:
+        extract_fields(content, extracted["document_type"], "application/pdf")
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+    filename = (pdf.filename or "").replace("\\", "/").rsplit("/", 1)[-1]
+    filename = "".join(char for char in filename if char.isprintable())
+    filename = filename[:-4][:251] + ".pdf" if filename.lower().endswith(".pdf") and len(filename) > 4 else "original.pdf"
+    return save_request(body, user, db, RequestPdf(filename=filename, content=content))
+
+
+def save_request(body: RequestBody, user: User, db: Session, original_pdf: RequestPdf | None = None) -> dict:
     if user.identity_status != "verified":
         raise HTTPException(403, "Votre identité doit d'abord être vérifiée.")
     if body.passport:
@@ -193,7 +228,7 @@ def create_request(body: RequestBody, user: User = Depends(require("candidate"))
         raise HTTPException(422, f"Profil invalide : {error}") from error
     profile = {key: value for key, value in body.profile.items() if key != "supplements"}
     req = ImmigrationRequest(user_id=user.id, motive=body.motive, destination=body.destination,
-                             profile=profile, recommendation=rec)
+                             profile=profile, recommendation=rec, original_pdf=original_pdf)
     db.add(req)
     db.flush()
     audit(db, user.id, "request_created", f"{req.id}")
@@ -247,6 +282,19 @@ def consultant_list(status: str | None = None, user: User = Depends(require("con
     if status:
         q = q.where(ImmigrationRequest.status == status)
     return [serialize(r) for r in db.scalars(q)]
+
+
+@router.get("/consultant/requests/{request_id}/original-pdf")
+def consultant_original_pdf(request_id: int, user: User = Depends(require("consultant")),
+                            db: Session = Depends(get_session)):
+    pdf = db.get(RequestPdf, request_id)
+    if pdf is None:
+        raise HTTPException(404, "Aucun PDF original pour cette demande.")
+    return Response(pdf.content, media_type="application/pdf", headers={
+        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(pdf.filename, safe='')}",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
+    })
 
 
 @router.post("/consultant/requests/{request_id}/decision")

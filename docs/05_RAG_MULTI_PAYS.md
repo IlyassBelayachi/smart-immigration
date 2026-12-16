@@ -17,6 +17,13 @@ Les pages `studyinthestates.dhs.gov` et `uscis.gov` n'ont pas pu être lues (ref
 3. Recherche **hybride** (`RAG_EMBEDDINGS=1` + `pip install fastembed`) : mots-clés (BM25) + sens (embeddings multilingues), fusionnés par rangs (RRF). Sans cela, BM25 seul.
 4. Le système ne répond que si le passage contient assez de mots de la question (sinon il s'abstient). Les vecteurs servent à classer, pas à autoriser une réponse.
 
+## Utiliser l’écran dans le portail React
+
+- Une fois connecté comme candidat ou consultant, ouvrir **Questions sur les démarches** dans l’en-tête. Choisir un pays ou une zone parmi ceux du corpus, puis poser une question. Le portail affiche la réponse et ses sources ou indique pourquoi les sources disponibles ne permettent pas de répondre.
+- **Retour à mon espace** ramène à l’écran précédent et conserve la saisie en cours, y compris dans le formulaire candidat.
+- Le portail appelle `/ask/controlled`. Le Contrôleur vérifie les sources et le contenu de la réponse. Il signale les réponses à relire et retire le texte et les sources des réponses bloquées. Une abstention du Chercheur reste visible avec sa raison.
+- En développement, lancer l’API sur le port 8000 puis exécuter `npm ci` et `npm run dev` dans `frontend-app/`. Pour une API sur un autre port, définir `SMART_IMMIGRATION_API_URL` avant de lancer Vite. Avec `npm run build`, FastAPI sert le portail sur `/app/` après démarrage.
+
 ## Évaluer
 `python -m smart_immigration.knowledge.evaluate` (depuis `src/`) ; avec `RAG_EMBEDDINGS=1` il compare BM25 et hybride. Les 24 questions de `data/eval/questions.jsonl` ont été écrites par l'assistant à partir du corpus : les résultats sont **optimistes**. À faire : ajouter des questions écrites par vous deux, sans regarder le corpus, avant de citer un chiffre devant le jury.
 

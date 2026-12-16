@@ -201,6 +201,41 @@ def test_full_flow_candidate_request_consultant_decision(client):
     assert mine["status"] == "approved" and len(mine["decisions"]) == 2
 
 
+def test_original_pdf_is_saved_with_request_and_only_downloadable_by_consultant(client):
+    from json import dumps
+
+    verified_candidate(client)
+    content = client.get("/dossier/specimens/acceptance?format=pdf").content
+    read = client.post("/dossier/documents/acceptance", content=content,
+                       headers={"Content-Type": "application/pdf"})
+    assert read.status_code == 200
+    extracted = read.json()
+    extracted["fields"][0]["value"] = "Lina Exemple"
+    data = {"payload": dumps({**STUDY, "profile": {**STUDY["profile"], "extracted_document": extracted}})}
+    filename = "Lettre d’acceptation.pdf"
+    assert client.post("/requests/with-pdf", data=data,
+                       files={"pdf": (filename, b"not a PDF", "application/pdf")}).status_code == 422
+    assert client.get("/requests").json() == []
+    created = client.post("/requests/with-pdf", data=data, files={"pdf": (filename, content, "application/pdf")})
+    assert created.status_code == 201
+    request = created.json()
+    assert request["original_pdf"] == {"filename": filename}
+    assert request["profile"]["extracted_document"] == extracted
+    url = f"/consultant/requests/{request['id']}/original-pdf"
+    consultant = TestClient(app)
+    assert consultant.get(url).status_code == 401
+    assert client.get(url).status_code == 403
+    register_consultant(consultant)
+    login(consultant, "cons@example.com")
+    downloaded = consultant.get(url)
+    assert downloaded.status_code == 200
+    assert downloaded.content == content
+    assert downloaded.headers["content-type"] == "application/pdf"
+    assert downloaded.headers["content-disposition"].startswith("attachment; filename*=UTF-8''")
+    legacy = client.post("/requests", json=STUDY).json()
+    assert consultant.get(f"/consultant/requests/{legacy['id']}/original-pdf").status_code == 404
+
+
 def test_uncovered_motive_is_flagged_for_human(client):
     verified_candidate(client)
     r = client.post("/requests", json={"motive": "family", "destination": "FR", "profile": {}}).json()
@@ -223,6 +258,39 @@ def test_undecided_request_and_chatbot_share_destination_ranking(client):
     assert report["provided_fields"]["Métier"] == "Développeur"
     assert "Expérience" in report["missing_fields"]
     assert report["results"] == []
+
+
+def test_interview_answers_gdp_question_before_resuming_project(client):
+    verified_candidate(client)
+    path = "/requests/orientation/interview"
+    answers = ["Je veux aller étudier dans un pays où le pays par habitant est minimum 5 fois supérieur à celui du Maroc"]
+    prompt = client.post(path, json={"answers": answers}).json()
+    assert "PIB par habitant" in prompt["question"]
+    answers.append("Déjà propose-moi des destinations que par rapport au PIB par habitant puis on verra les domaines d'études")
+    result = client.post(path, json={"answers": answers}).json()
+    comparison = result["comparison"]
+    assert result["accepted"] == 2 and "programme visez-vous" in result["question"]
+    assert comparison["reference"] == "MA" and comparison["factor"] == 5
+    assert comparison["year"] == 2024 and comparison["minimum"] == comparison["reference_value"] * 5
+    assert {"US", "CA", "FR"} <= {row["code"] for row in comparison["matches"]}
+    assert all(row["value"] >= comparison["minimum"] for row in comparison["matches"])
+    answers.append("Je vise l’informatique. Ce sont les seules informations que j'ai.")
+    complete = client.post(path, json={"answers": answers, "confirmed": True}).json()
+    assert complete["motive"] == "study"
+    assert complete["transcript"]["parcours"] == answers[-1]
+    assert "PIB par habitant" in complete["summary"]
+
+
+def test_interview_asks_for_gdp_threshold_and_reports_no_match(client):
+    verified_candidate(client)
+    path = "/requests/orientation/interview"
+    answers = ["Quels pays ont un PIB par habitant plus élevé ?"]
+    prompt = client.post(path, json={"answers": answers}).json()
+    assert "pays de référence" in prompt["question"]
+    answers.append("100000 fois celui du Maroc")
+    result = client.post(path, json={"answers": answers}).json()
+    assert result["comparison"]["matches"] == []
+    assert "Parlez-moi de votre projet" in result["question"]
 
 
 def test_interview_requires_all_answers_and_confirmation(client):

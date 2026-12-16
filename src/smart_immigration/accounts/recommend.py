@@ -36,8 +36,11 @@ def suggest(preferences: dict) -> list[dict]:
     if not isinstance(languages_requested, list):
         languages_requested = [preferences.get("language")]
     languages_requested = [language for language in languages_requested if isinstance(language, str) and language not in ("", "any")]
+    eligible = preferences.get("eligible_destinations")
     for code, (region, languages) in COUNTRIES.items():
         if code in (preferences.get("excluded") or []):
+            continue
+        if isinstance(eligible, list) and code not in eligible:
             continue
         language_match = any(language in languages for language in languages_requested)
         if preferences.get("adapt") == "no" and languages_requested and not language_match:

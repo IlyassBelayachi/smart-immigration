@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
+import { ApplicationField, DateField, MoneyField } from "./ApplicationField.jsx";
+import { countryOptions } from "./countries.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
 import Orientation from "./Orientation.jsx";
 import StatusTrack from "./StatusTrack.jsx";
 import { useEnter, usePanelMotion } from "./usePanelMotion.js";
+import "./application.css";
 
 const stages = [
   ["Projet et calendrier", ["departure", "duration", "obstacles"]],
@@ -14,9 +17,27 @@ const stages = [
   ["Justificatifs et envoi", []],
 ];
 
-const longFields = new Set(["career", "obstacles", "previous_applications", "business_plan", "family_timeline"]);
-
 const tri = (v) => (v === "yes" ? true : v === "no" ? false : undefined);
+
+const PROVINCES = {
+  AB: "Alberta", BC: "Colombie-Britannique", PE: "Île-du-Prince-Édouard", MB: "Manitoba",
+  NB: "Nouveau-Brunswick", NS: "Nouvelle-Écosse", NU: "Nunavut", ON: "Ontario", QC: "Québec",
+  SK: "Saskatchewan", NL: "Terre-Neuve-et-Labrador", NT: "Territoires du Nord-Ouest", YT: "Yukon",
+};
+const LEVELS = { secondary: "Secondaire", college: "Collège", bachelor: "Licence", master: "Master", phd: "Doctorat" };
+const CANADIAN_COSTS = {
+  funds_available_cad: "Fonds disponibles", tuition_first_year_cad: "Frais de scolarité, 1re année",
+  transport_cost_cad: "Trajet aller-retour",
+};
+
+function detailValue(key, raw = "") {
+  if (key === "budget" || key === "investment") return raw.startsWith(" ") ? "" : raw;
+  if (key === "study_dates" || key === "visit_dates") {
+    const [start, end] = raw.split(" / ");
+    return [start && `Du ${start}`, end && `au ${end}`].filter(Boolean).join(" ");
+  }
+  return raw.trim();
+}
 
 const initialForm = { motive: "study", destination: "ZZ", passport: "", level_of_study: "", has_letter_of_acceptance: "",
     destination_province: "", family_size: "1", funds_available_cad: "", tuition_first_year_cad: "", application_date: "",
@@ -24,6 +45,7 @@ const initialForm = { motive: "study", destination: "ZZ", passport: "", level_of
 
 export default function Candidate({ user, onUser }) {
   const root = useRef(null);
+  const stageTitle = useRef(null);
   const [tab, setTab] = useState("requests");
   const [requests, setRequests] = useState([]);
   const [editing, setEditing] = useState(false);
@@ -40,12 +62,22 @@ export default function Candidate({ user, onUser }) {
   const [reading, setReading] = useState(false);
   const [documentKind, setDocumentKind] = useState("acceptance");
   const [document, setDocument] = useState(null);
+  const [originalPdf, setOriginalPdf] = useState(null);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const load = () => api.myRequests().then(setRequests).catch((e) => setError(e.message));
   useEffect(() => { load(); }, []);
   useEffect(() => { api.formOptions().then(setFormOptions).catch(err => setError(err.message)); }, []);
-  const fields = { ...formOptions?.common, ...formOptions?.by_motive?.[f.motive] };
+  const motiveFields = formOptions?.by_motive?.[f.motive] ?? {};
+  const fields = {
+    ...formOptions?.common, ...motiveFields,
+    ...(f.motive === "visit" && motiveFields.itinerary ? { itinerary: "Itinéraire", visit_dates: "Dates du séjour" } : {}),
+  };
+  const recapDetails = Object.entries(fields).map(([key, label]) => [key, label, detailValue(key, details[key])])
+    .filter(([, , value]) => value);
+  useEffect(() => {
+    if (tab === "new") stageTitle.current?.focus();
+  }, [tab, step]);
 
   useEnter(root, ".welcome > *");
   usePanelMotion(root, tab, 18);
@@ -74,9 +106,12 @@ export default function Candidate({ user, onUser }) {
     setError("");
     setBusy(true);
     try {
-      const p = { project_description: f.project_description.trim(), ...(document ? { extracted_document: document } : {}) };
-      for (const key of Object.keys(fields)) {
-        if (details[key]?.trim()) p[key] = details[key].trim();
+      const p = { project_description: f.project_description.trim(), ...(ca && document ? { extracted_document: document } : {}) };
+      for (const [key, , value] of recapDetails) {
+        if (key !== "visit_dates") p[key] = value;
+      }
+      if (f.motive === "visit" && detailValue("visit_dates", details.visit_dates)) {
+        p.itinerary = [detailValue("visit_dates", details.visit_dates), p.itinerary].filter(Boolean).join(" · ");
       }
       if (orientation) p.orientation = orientation;
       if (interview) p.orientation_interview = interview;
@@ -92,8 +127,9 @@ export default function Candidate({ user, onUser }) {
       }
       const body = { motive: f.motive, destination: f.destination, profile: p };
       if (f.passport) body.passport = f.passport;
-      await api.createRequest(body);
+      await api.createRequest(body, ca && document ? originalPdf : null);
       setDocument(null);
+      setOriginalPdf(null);
       setDetails({});
       setOrientation(null);
       setInterview(null);
@@ -109,11 +145,13 @@ export default function Candidate({ user, onUser }) {
     }
   };
 
-  const stepFields = step === 2 ? Object.keys(formOptions?.by_motive?.[f.motive] ?? {}) : stages[step][1];
+  const stepFields = step === 2
+    ? Object.keys(motiveFields).flatMap(key => key === "itinerary" ? ["visit_dates", key] : [key])
+    : stages[step][1];
   const ca = f.motive === "study" && f.destination === "CA";
 
   return (
-    <div ref={root} className="candidate">
+    <div ref={root} className="candidate candidate-workspace">
       <div className="welcome">
         <h1>Bonjour {user.full_name.split(" ")[0]}</h1>
         <p><span className="chip ok">Identité vérifiée</span> CIN {user.cin_masked}</p>
@@ -137,9 +175,10 @@ export default function Candidate({ user, onUser }) {
           <>
             <h2>Mes demandes</h2>
             {error && <p className="error" role="alert">{error}</p>}
-            {requests.length === 0 && (
-              <p className="empty">Aucune demande pour l'instant. <button className="link" onClick={() => setTab("new")}>Créer ma première demande</button></p>
-            )}
+            {requests.length === 0 && <div className="candidate-empty">
+              <p>Aucune demande pour l’instant.</p>
+              <button className="primary" onClick={() => setTab("new")}>Créer ma première demande</button>
+            </div>}
             {requests.map((r) => (
               <article key={r.id} className="req">
                 <h3>{MOTIVES[r.motive]} · {COUNTRIES[r.destination] || r.destination} <span className={"status s-" + r.status}>{STATUS[r.status]}</span></h3>
@@ -165,19 +204,33 @@ export default function Candidate({ user, onUser }) {
         )}
 
         {tab === "new" && (
-          <form onSubmit={submit}>
+          <form className="application-form" onSubmit={submit}>
+            <aside className="application-rail" aria-label="Progression du dossier">
             <h2>Nouvelle demande</h2>
             <ol className="application-steps" aria-label="Étapes du dossier">
-              {stages.map(([label], index) => <li key={label} aria-current={index === step ? "step" : undefined}>{label}</li>)}
+              {stages.map(([label], index) => (
+                <li key={label} aria-current={index === step ? "step" : undefined} data-complete={index < step || undefined}>
+                  <span aria-hidden="true">{index < step ? "✓" : index + 1}</span>{label}
+                </li>
+              ))}
             </ol>
-            <h3>{stages[step][0]}</h3>
+            </aside>
+            <div className="application-content">
+            <header className="application-stage">
+              <p>Étape {step + 1} sur {stages.length}</p>
+              <h3 ref={stageTitle} tabIndex={-1}>{stages[step][0]}</h3>
+              {step > 0 && <p>{MOTIVES[f.motive]} · {COUNTRIES[f.destination]}</p>}
+            </header>
             {step === 0 && <>
             <div className="grid2">
               <label>Motif
                 <select value={f.motive} onChange={set("motive")}>{Object.entries(MOTIVES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
               </label>
               <label>Pays de destination
-                <select value={f.destination} onChange={set("destination")}>{Object.entries(COUNTRIES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+                <select value={f.destination} onChange={set("destination")}>
+                  <option value="ZZ">{COUNTRIES.ZZ}</option>
+                  {countryOptions.map(([code, name]) => <option key={code} value={code}>{name}</option>)}
+                </select>
               </label>
             </div>
             {f.destination === "ZZ" && <button type="button" className="link" onClick={() => setTab("orientation")}>
@@ -186,24 +239,20 @@ export default function Candidate({ user, onUser }) {
             <label>Votre projet<textarea value={f.project_description} onChange={set("project_description")} maxLength={2500} rows={5}
               placeholder="Pourquoi ce départ, quel objectif et quelles démarches avez-vous déjà entreprises ?" /></label>
             </>}
-            <div className="grid2">
-              {stepFields.filter(key => fields[key]).map(key => {
-                const control = {
-                  maxLength: longFields.has(key) ? 1200 : 240,
-                  value: details[key] ?? "",
-                  onChange: event => setDetails({ ...details, [key]: event.target.value }),
-                };
-                return <label key={key}>{fields[key]}
-                  {longFields.has(key) ? <textarea {...control} rows={3} /> : <input {...control} />}
-                </label>;
-              })}
-            </div>
+            {stepFields.length > 0 && <div className="grid2">
+              {stepFields.filter(key => fields[key]).map(key => (
+                <ApplicationField key={key} name={key} label={fields[key]} value={details[key] ?? ""}
+                  onChange={value => setDetails(current => ({ ...current, [key]: value }))} />
+              ))}
+            </div>}
             {step === 2 && ca && (
+              <fieldset className="application-section">
+              <legend>Permis d’études au Canada</legend>
               <div className="grid2">
                 <label>Niveau d'études visé
                   <select value={f.level_of_study} onChange={set("level_of_study")}>
-                    <option value="">Non précisé</option><option value="secondary">Secondaire</option><option value="college">Collège</option>
-                    <option value="bachelor">Licence</option><option value="master">Master</option><option value="phd">Doctorat</option>
+                    <option value="">Non précisé</option>
+                    {Object.entries(LEVELS).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
                   </select>
                 </label>
                 <label>Lettre d'acceptation obtenue ?
@@ -213,29 +262,42 @@ export default function Candidate({ user, onUser }) {
                 </label>
                 <label>Province de destination
                   <select value={f.destination_province} onChange={set("destination_province")}>
-                    <option value="">Non précisée</option><option value="QC">Québec</option><option value="ON">Ontario</option><option value="BC">Colombie-Britannique</option>
-                    <option value="AB">Alberta</option><option value="NS">Nouvelle-Écosse</option><option value="MB">Manitoba</option><option value="NB">Nouveau-Brunswick</option>
+                    <option value="">Non précisée</option>
+                    {Object.entries(PROVINCES).map(([code, label]) => <option key={code} value={code}>{label}</option>)}
                   </select>
                 </label>
-                <label>Personnes concernées (vous inclus)<input type="number" min="1" value={f.family_size} onChange={set("family_size")} /></label>
-                <label>Fonds disponibles (CAD)<input type="number" min="0" value={f.funds_available_cad} onChange={set("funds_available_cad")} /></label>
-                <label>Frais de scolarité, 1re année (CAD)<input type="number" min="0" value={f.tuition_first_year_cad} onChange={set("tuition_first_year_cad")} /></label>
-                <label>Trajet aller-retour (CAD)<input type="number" min="0" step="0.01" value={f.transport_cost_cad} onChange={set("transport_cost_cad")} /></label>
-                <label>Date de dépôt prévue<input type="date" value={f.application_date} onChange={set("application_date")} /></label>
+                <DateField label="Date de dépôt prévue" value={f.application_date} onChange={set("application_date")} />
               </div>
+              </fieldset>
+            )}
+            {step === 3 && ca && (
+              <fieldset className="application-section">
+                <legend>Budget du permis d’études</legend>
+                <div className="grid2">
+                  <label>Personnes concernées (vous inclus)<input type="number" min="1" step="1" inputMode="numeric" value={f.family_size} onChange={set("family_size")} /></label>
+                  {Object.entries(CANADIAN_COSTS).map(([key, label]) => <MoneyField key={key} label={label} value={f[key]} onChange={set(key)} />)}
+                </div>
+              </fieldset>
             )}
             {step === 4 && <>
             {interview && <p className="hint">Les réponses de votre entretien seront jointes au dossier.</p>}
-            <details open>
+            <details className="application-recap" open>
               <summary>Récapitulatif des réponses</summary>
               <dl className="facts-list">
                 <div><dt>Motif et destination</dt><dd>{MOTIVES[f.motive]} · {COUNTRIES[f.destination]}</dd></div>
-                <div><dt>Votre projet</dt><dd>{f.project_description}</dd></div>
-                {Object.entries(fields).filter(([key]) => details[key]?.trim()).map(([key, label]) =>
-                  <div key={key}><dt>{label}</dt><dd>{details[key]}</dd></div>)}
+                {f.project_description && <div><dt>Votre projet</dt><dd>{f.project_description}</dd></div>}
+                {recapDetails.map(([key, label, value]) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
+                {ca && [
+                  ["Niveau d’études", LEVELS[f.level_of_study]],
+                  ["Lettre d’acceptation", f.has_letter_of_acceptance && (tri(f.has_letter_of_acceptance) ? "Oui" : "Non")],
+                  ["Province", PROVINCES[f.destination_province]],
+                  ["Personnes concernées", f.family_size],
+                  ["Date de dépôt prévue", f.application_date],
+                  ...Object.entries(CANADIAN_COSTS).map(([key, label]) => [label, f[key] && `${f[key]} CAD`]),
+                ].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
             </details>
-            {ca &&             <fieldset>
+            {ca && <fieldset className="application-section application-documents">
               <legend>Lire une pièce fictive</legend>
               <label>Type de pièce
                 <select value={documentKind} onChange={event => setDocumentKind(event.target.value)} disabled={reading}>
@@ -248,16 +310,22 @@ export default function Candidate({ user, onUser }) {
                 <input type="file" accept=".pdf,.txt" disabled={reading} onChange={async event => {
                   const file = event.target.files[0];
                   if (!file) return;
+                  event.target.value = "";
                   setReading(true);
                   setDocument(null);
+                  setOriginalPdf(null);
                   setError("");
-                  try { setDocument(await api.readSpecimen(documentKind, file)); }
+                  try {
+                    setDocument(await api.readSpecimen(documentKind, file));
+                    if (file.name.toLowerCase().endsWith(".pdf")) setOriginalPdf(file);
+                  }
                   catch (err) { setError(err.message); }
                   finally { setReading(false); }
                 }} />
               </label>
               {reading && <p role="status">Lecture de la pièce…</p>}
               {document && <>
+                {originalPdf && <p>PDF original joint au dossier · {originalPdf.name}</p>}
                 {document.fields.map((field, index) => <label key={field.field_name}>
                   {field.field_name.replaceAll("_", " ")}{field.page ? ` · page ${field.page}` : ""}
                   <input value={field.value ?? ""} maxLength={160} onChange={event => {
@@ -266,7 +334,10 @@ export default function Candidate({ user, onUser }) {
                       i === index ? { ...entry, value, reviewed_by_human: false } : entry) }));
                   }} />
                 </label>)}
-                <button type="button" onClick={() => setDocument(null)}>Retirer la pièce lue</button>
+                <button type="button" onClick={() => {
+                  setDocument(null);
+                  setOriginalPdf(null);
+                }}>Retirer la pièce lue</button>
               </>}
             </fieldset>}
             <label>Numéro de passeport <small>facultatif, vous pouvez l'ajouter plus tard</small>
@@ -274,11 +345,12 @@ export default function Candidate({ user, onUser }) {
             </label>
             </>}
             {error && <p className="error" role="alert">{error}</p>}
-            <div className="row">
+            <div className="row application-actions">
               {step > 0 && <button type="button" disabled={busy} onClick={() => setStep(step - 1)}>Précédent</button>}
               <button className="primary" disabled={busy || reading || !formOptions}>
                 {busy ? "Envoi…" : step < stages.length - 1 ? "Continuer" : "Envoyer au consultant"}
               </button>
+            </div>
             </div>
           </form>
         )}

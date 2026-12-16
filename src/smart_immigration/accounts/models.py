@@ -66,6 +66,14 @@ class ImmigrationRequest(Base):
     recommendation: Mapped[dict] = mapped_column(JSON, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     decisions: Mapped[list["Decision"]] = relationship(back_populates="request", order_by="Decision.id")
+    original_pdf: Mapped["RequestPdf | None"] = relationship(lazy="selectin", cascade="all, delete-orphan")
+
+
+class RequestPdf(Base):
+    __tablename__ = "request_pdfs"
+    request_id: Mapped[int] = mapped_column(ForeignKey("immigration_requests.id"), primary_key=True)
+    filename: Mapped[str] = mapped_column(String(255))
+    content: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
 
 
 class Decision(Base):
