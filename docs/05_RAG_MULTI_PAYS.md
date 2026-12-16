@@ -15,10 +15,28 @@ Les pages `studyinthestates.dhs.gov` et `uscis.gov` n'ont pas pu être lues (ref
 1. `data/sources*.yaml` : une liste de pages officielles par pays. `python -m smart_immigration.knowledge.ingest` (depuis `src/`, avec Internet) les télécharge et crée `data/corpus/chunks.jsonl`. Sans cela, le corpus d'amorçage `data/seed/seed_chunks.jsonl` (reformulations courtes avec URL, date) est utilisé.
 2. `/ask` accepte `country` et `pathway` (optionnels) pour ne chercher que dans un pays. **Sans filtre, un passage d'un autre pays peut arriver en premier** : l'interface doit toujours envoyer le pays de la demande.
 3. Recherche **hybride** (`RAG_EMBEDDINGS=1` + `pip install fastembed`) : mots-clés (BM25) + sens (embeddings multilingues), fusionnés par rangs (RRF). Sans cela, BM25 seul.
-4. Le système ne répond que si le passage contient assez de mots de la question (sinon il s'abstient). Les vecteurs servent à classer, pas à autoriser une réponse.
+4. Le système ne répond que si le passage contient assez de mots de la question (sinon il s'abstient). Les vecteurs servent à classer, pas à autoriser une réponse. Deux règles évitent les réponses d'un autre pays :
+   - **Sigles et numéros** : si la question contient un sigle ou un numéro présent dans le corpus (SEVIS, VLS-TS, I-20), le passage doit le contenir. Des mots courants comme « fee » ne suffisent pas.
+   - **Nom de pays** : si la recherche est limitée à un pays et que la question nomme un autre pays (« Schengen » avec le filtre US), le système s'abstient.
+   Limite : une question écrite en minuscules sans nom de pays (« sevis fee » avec le filtre CA) n'est pas arrêtée par ces deux règles. Seuils toujours provisoires.
 
 ## Évaluer
 `python -m smart_immigration.knowledge.evaluate` (depuis `src/`) ; avec `RAG_EMBEDDINGS=1` il compare BM25 et hybride. Les 24 questions de `data/eval/questions.jsonl` ont été écrites par l'assistant à partir du corpus : les résultats sont **optimistes**. À faire : ajouter des questions écrites par vous deux, sans regarder le corpus, avant de citer un chiffre devant le jury.
 
 ## Pas encore fait
 Seuils d'abstention non calibrés ; pas de LLM pour reformuler ; pas de règles de recommandation (checklist) pour US/Schengen/FR, seulement des réponses sourcées ; pages IRCC marquées `verified: false` à relire.
+
+## Allemagne, Espagne, Italie (décembre 2026)
+
+Choix : ce sont les pays de l'UE les plus demandés par les immigrants marocains (avec la France). Ils couvrent les 8 motifs de l'interface
+(études, travail, travail qualifié, famille, entrepreneur, visite, protection, autre).
+
+- Sources : uniquement des sites officiels (make-it-in-germany.com, auswaertiges-amt.de, bamf.de ; inclusion.gob.es, exteriores.gob.es ; esteri.it, lavoro.gov.it, prefettura.interno.gov.it, mimit.gov.it). Fichiers `data/sources_de.yaml`, `sources_es.yaml`, `sources_it.yaml`.
+- Les passages sont rédigés à la main dans `data/seed/seed_chunks.jsonl` (pages en espagnol/italien, mise en page différente de canada.ca). Les fichiers sources portent `seed_only: true` : `ingest` ne les télécharge pas et ne les écrase donc pas.
+- Montants vérifiés sur la page officielle le 2026-12-03 (ex. compte bloqué 11 904 €, Carte bleue 50 700 €). **À relire avant la soutenance** : chaque montant est daté de sa page.
+
+### Lacunes connues (à ne pas cacher)
+- Espagne : aucun passage sur l'asile/protection (la page du ministère de l'Intérieur n'a pas pu être lue) ni sur le séjour de longue durée.
+- Allemagne : le motif « visite » ne décrit que la procédure Schengen (la page ne liste pas les motifs touristiques/affaires) ; « protection » = 1 seul passage (BAMF).
+- Questions d'évaluation écrites par nous : la mesure est optimiste. À remplacer/compléter par des questions écrites par un humain.
+- Chine : pas encore couverte.

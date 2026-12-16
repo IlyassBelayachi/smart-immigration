@@ -46,6 +46,7 @@ export const api = {
   resendConfirmation: (email) => call("/auth/resend-confirmation", { method: "POST", ...json({ email }) }),
   forgotPassword: (email) => call("/auth/forgot-password", { method: "POST", ...json({ email }) }),
   resetPassword: (token, password) => call("/auth/reset-password", { method: "POST", ...json({ token, password }) }),
+  ask: (body) => call("/ask/controlled", { method: "POST", ...json(body) }),
   myRequests: () => call("/requests"),
   formOptions: () => call("/requests/form-options"),
   orientation: (answers) => call("/requests/orientation", { method: "POST", ...json(answers) }),

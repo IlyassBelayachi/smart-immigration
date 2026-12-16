@@ -1,0 +1,46 @@
+country: DE
+pathway: mixed
+language: en
+seed_only: true  # passages rediges a la main (voir data/seed/seed_chunks.jsonl), pas d'ingestion automatique
+sources:
+  - source_id: de-study-requirements
+    title: "Requirements for studying"
+    url: https://www.make-it-in-germany.com/en/study-vocational-training/studying-in-germany/requirements
+    verified: true
+  - source_id: de-study-visa
+    title: "Visa for Studying"
+    url: https://www.make-it-in-germany.com/en/visa-recognition/visa-types/studying
+    verified: true
+  - source_id: de-blue-card
+    title: "At a glance: EU Blue Card"
+    url: https://www.make-it-in-germany.com/en/visa-recognition/types/eu-blue-card
+    verified: true
+  - source_id: de-family-spouses
+    title: "Spouses Joining Non-EU Citizens"
+    url: https://www.make-it-in-germany.com/en/visa-recognition/family-reunification/spouses-joining-non-eu-citizens
+    verified: true
+  - source_id: de-schengen-short-stay
+    title: "Visa information: short stays (Schengen visa)"
+    url: https://www.auswaertiges-amt.de/en/visa-service/215870-215870
+    page_modified: "2026-06-16"
+    verified: true
+  - source_id: de-work-qualified
+    title: "Work visa for qualified professionals"
+    url: https://www.make-it-in-germany.com/en/visa-recognition/types/work-qualified-professionals
+    verified: true
+  - source_id: de-self-employment
+    title: "Visa for self-employment"
+    url: https://www.make-it-in-germany.com/en/visa-recognition/visa-types/other/self-employment
+    verified: true
+  - source_id: de-research-visa
+    title: "Visa for Research"
+    url: https://www.make-it-in-germany.com/en/visa-recognition/visa-types/research
+    verified: true
+  - source_id: de-vocational-training
+    title: "Visa for vocational training"
+    url: https://www.make-it-in-germany.com/en/visa-recognition/types/training
+    verified: true
+  - source_id: de-protection-forms
+    title: "Forms of protection"
+    url: https://www.bamf.de/EN/Themen/AsylFluechtlingsschutz/AblaufAsylverfahrens/Schutzformen/schutzformen-node.html
+    verified: true

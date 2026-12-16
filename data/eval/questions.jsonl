@@ -20,5 +20,25 @@
 {"q": "How many hours per week can a student with a French visa work?", "country": "FR", "expect": "fr-campusfrance-vls-ts"}
 {"q": "Do I have to validate my VLS-TS online after arrival?", "country": "FR", "expect": "fr-campusfrance-vls-ts"}
 {"q": "What is the best pizza restaurant in Casablanca?", "country": null, "expect": null}
-{"q": "German blue card salary threshold for engineers", "country": null, "expect": null}
+{"q": "Japan highly skilled professional points system for engineers", "country": null, "expect": null}
 {"q": "Australian skilled migration points test", "country": null, "expect": null}
+{"q": "How much is the SEVIS fee for an F-1 student?", "country": "CA", "expect": null, "filtered_only": true}
+{"q": "What is the Schengen visa fee for an adult?", "country": "US", "expect": null, "filtered_only": true}
+{"q": "How long is the VLS-TS student visa valid?", "country": "CA", "expect": null, "filtered_only": true}
+{"q": "What is the salary threshold for the EU Blue Card in Germany?", "country": "DE", "expect": "de-blue-card"}
+{"q": "How much money must a student have in a blocked account for Germany?", "country": "DE", "expect": "de-study-requirements"}
+{"q": "Can my spouse join me in Germany?", "country": "DE", "expect": "de-family-spouses"}
+{"q": "What visa do I need to do research in Germany?", "country": "DE", "expect": "de-research-visa"}
+{"q": "What are the requirements for a self-employment visa in Germany?", "country": "DE", "expect": "de-self-employment"}
+{"q": "How can a Moroccan apply for a work visa in Spain through the Rabat consulate?", "country": "ES", "expect": "es-rabat-visa-procedure"}
+{"q": "Family reunification residence authorization in Spain", "country": "ES", "expect": "es-family-reunification"}
+{"q": "What is the arraigo social in Spain?", "country": "ES", "expect": "es-arraigo-social"}
+{"q": "Residence authorization for highly qualified professionals in Spain", "country": "ES", "expect": "es-highly-qualified-professionals"}
+{"q": "Which documents does the family reunification vademecum require in Italy?", "country": "IT", "expect": "it-family-reunification-vademecum"}
+{"q": "How does the EU Blue Card work in Italy?", "country": "IT", "expect": "it-blue-card-circular-2024"}
+{"q": "What is the Italia Startup Visa?", "country": "IT", "expect": "it-startup-visa-hub"}
+{"q": "Where can I apply for a visa to study in Italy?", "country": "IT", "expect": "it-study-in-italy-faq"}
+{"q": "What is the Schengen visa fee for Germany?", "country": "DE", "expect": "de-schengen-short-stay"}
+{"q": "How much is the SEVIS fee for an F-1 student?", "country": "DE", "expect": null, "filtered_only": true}
+{"q": "What is the Blue Card salary threshold in Germany?", "country": "ES", "expect": null, "filtered_only": true}
+{"q": "What is the VLS-TS student visa?", "country": "IT", "expect": null, "filtered_only": true}
