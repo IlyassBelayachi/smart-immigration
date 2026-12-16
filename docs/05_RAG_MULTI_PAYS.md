@@ -40,3 +40,17 @@ Choix : ce sont les pays de l'UE les plus demandés par les immigrants marocains
 - Allemagne : le motif « visite » ne décrit que la procédure Schengen (la page ne liste pas les motifs touristiques/affaires) ; « protection » = 1 seul passage (BAMF).
 - Questions d'évaluation écrites par nous : la mesure est optimiste. À remplacer/compléter par des questions écrites par un humain.
 - Chine : pas encore couverte.
+
+## Serveur MCP (décembre 2026)
+
+`cd src && python -m smart_immigration.mcp_server` démarre un serveur MCP (stdio). Un client MCP (Claude Desktop, un agent LangGraph) peut alors appeler quatre outils, tous **en lecture seule** :
+
+| Outil | Ce qu'il fait | Chaîne |
+|---|---|---|
+| `search_rules(question, country, pathway?)` | Réponse sourcée du RAG + verdict du Contrôleur (ok / review / blocked) | Connaissance |
+| `list_coverage()` | Pays et motifs disponibles | Connaissance |
+| `assess_study_permit_ca(profile)` | Verdicts des règles (code) du permis d'études canadien | Dossier (appel en lecture du code de Hicham) |
+| `get_checklist(profile)` | Liste des pièces à fournir / à confirmer | Dossier (idem) |
+
+Volontairement **absents** : comptes, identité (CIN, visage), demandes des candidats, décisions du consultant. Le texte renvoyé par `search_rules` vient de pages web : c'est une donnée, jamais une instruction.
+Exemple de configuration Claude Desktop : `{"mcpServers": {"smart-immigration": {"command": "python", "args": ["-m", "smart_immigration.mcp_server"], "cwd": "C:\\Users\\PC\\smart-immigration\\src"}}}`.
