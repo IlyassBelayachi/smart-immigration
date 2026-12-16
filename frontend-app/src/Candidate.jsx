@@ -3,6 +3,7 @@ import { api } from "./api.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
 import Orientation from "./Orientation.jsx";
+import Assistant from "./Assistant.jsx";
 import StatusTrack from "./StatusTrack.jsx";
 import { useEnter, usePanelMotion } from "./usePanelMotion.js";
 
@@ -120,7 +121,7 @@ export default function Candidate({ user, onUser }) {
       </div>
 
       <nav className="subnav" role="tablist">
-        {[["requests", `Mes demandes${requests.length ? ` (${requests.length})` : ""}`], ["new", "Nouvelle demande"], ["orientation", "Choisir une destination"], ["profile", "Mon profil"]].map(([k, v]) => (
+        {[["requests", `Mes demandes${requests.length ? ` (${requests.length})` : ""}`], ["new", "Nouvelle demande"], ["orientation", "Choisir une destination"], ["assistant", "Questions sur les règles"], ["profile", "Mon profil"]].map(([k, v]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{v}</button>
         ))}
       </nav>
@@ -133,6 +134,7 @@ export default function Candidate({ user, onUser }) {
           setF(current => ({ ...current, destination, motive, project_description: [current.project_description, extra].filter(Boolean).join("\n").slice(0, 2500) }));
           setTab("new");
         }} />}
+        {tab === "assistant" && <Assistant country={f.destination} />}
         {tab === "requests" && (
           <>
             <h2>Mes demandes</h2>
