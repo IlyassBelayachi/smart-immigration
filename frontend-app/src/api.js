@@ -36,7 +36,9 @@ const json = (body) => ({
 
 export const api = {
   knowledgeHealth: () => call("/health"),
-  askControlled: (question, country) => call("/ask/controlled", { method: "POST", ...json({ question, country }) }),
+  askControlled: (question, country, pathway) => call("/ask/controlled", {
+    method: "POST", ...json({ question, country, pathway: pathway || null })
+  }),
   me: () => call("/auth/me"),
   register: (body) => call("/auth/register", { method: "POST", ...json(body) }),
   login: (body) => call("/auth/login", { method: "POST", ...json(body) }),

@@ -33,8 +33,17 @@ def get_index():
 @router.get("/health")
 def health() -> dict:
     index = get_index()
+    coverage = list_coverage()
     return {"status": "ok", "chunks": len(index.chunks), "method": index.method,
-            "countries": sorted({c.country for c in index.chunks})}
+            "countries": list(coverage), "pathways": coverage}
+
+
+def list_coverage() -> dict[str, list[str]]:
+    """Liste les pays et les parcours disponibles dans le corpus."""
+    coverage: dict[str, set[str]] = {}
+    for chunk in get_index().chunks:
+        coverage.setdefault(chunk.country, set()).add(chunk.pathway)
+    return {country: sorted(paths) for country, paths in sorted(coverage.items())}
 
 
 @router.post("/ask", response_model=AskResponse)

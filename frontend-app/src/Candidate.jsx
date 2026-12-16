@@ -5,6 +5,7 @@ import { countryOptions } from "./countries.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
 import Orientation from "./Orientation.jsx";
+import Knowledge from "./Knowledge.jsx";
 import StatusTrack from "./StatusTrack.jsx";
 import { useEnter, usePanelMotion } from "./usePanelMotion.js";
 import "./application.css";
@@ -158,7 +159,7 @@ export default function Candidate({ user, onUser }) {
       </div>
 
       <nav className="subnav" role="tablist">
-        {[["requests", `Mes demandes${requests.length ? ` (${requests.length})` : ""}`], ["new", "Nouvelle demande"], ["orientation", "Choisir une destination"], ["profile", "Mon profil"]].map(([k, v]) => (
+        {[["requests", `Mes demandes${requests.length ? ` (${requests.length})` : ""}`], ["new", "Nouvelle demande"], ["orientation", "Choisir une destination"], ["assistant", "Questions sur les règles"], ["profile", "Mon profil"]].map(([k, v]) => (
           <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{v}</button>
         ))}
       </nav>
@@ -171,6 +172,7 @@ export default function Candidate({ user, onUser }) {
           setF(current => ({ ...current, destination, motive, project_description: [current.project_description, extra].filter(Boolean).join("\n").slice(0, 2500) }));
           setTab("new");
         }} />}
+        {tab === "assistant" && <Knowledge suggestedCountry={f.destination} embedded />}
         {tab === "requests" && (
           <>
             <h2>Mes demandes</h2>

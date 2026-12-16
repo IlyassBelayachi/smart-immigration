@@ -95,6 +95,11 @@ def main() -> None:
     with OUT.open("w", encoding="utf-8") as f, httpx.Client(timeout=30, follow_redirects=True, headers=headers) as client:
         for path in SOURCE_FILES:
             cfg = yaml.safe_load(path.read_text(encoding="utf-8"))
+            if cfg.get("seed_only"):
+                # Pages en allemand/espagnol/italien (ou mises en page non canada.ca) : passages rediges a la main
+                # dans data/seed/seed_chunks.jsonl. L'ingestion automatique ne doit pas les remplacer.
+                print(f"[SEED] {cfg['country']}: {len(cfg['sources'])} sources lues depuis le corpus d'amorcage")
+                continue
             for src in cfg["sources"]:
                 try:
                     r = client.get(src["url"])

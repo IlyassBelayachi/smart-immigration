@@ -32,6 +32,13 @@ Le prototype local permet à un candidat fictif de préparer un dossier d’immi
 
 ## Historique
 
+### 16 décembre 2026 — Intégration du travail du binôme
+
+- La branche `p1/chef-orchestre` ajoute le corpus Allemagne, Espagne et Italie, l’abstention stricte, l’écran Assistant, le serveur MCP en lecture et le chef d’orchestre LangGraph. Le graphe couvre le Chercheur, le Contrôleur et le Vérificateur de critères, avec pause et reprise humaines via l’API.
+- Le portail React réutilise le même écran RAG depuis les deux points d’accès. Il propose les motifs disponibles dans le corpus et affiche les dates de consultation. L’outil MCP applique aussi le masquage côté serveur en cas de blocage.
+- Les 124 tests Python et la compilation React passent. Edge confirme la recherche par motif, l’abstention pour un pays incompatible et la conservation du brouillon. Sur le jeu interne RAG avec filtre pays, la source attendue figure dans les trois premiers résultats pour 34 questions sur 35, avec 9 abstentions correctes sur 9.
+- Le chef d’orchestre garde les tâches en mémoire. La prochaine étape est de relier sa validation au parcours authentifié du consultant et de mesurer la chaîne sur des scénarios indépendants.
+
 ### 15 décembre 2026 — Recette complète depuis l’inscription
 
 - Le portail a été recompilé et relancé sur le port 8768 avec deux comptes fictifs. Une instance isolée et une base distincte ont servi à la recette Edge.
