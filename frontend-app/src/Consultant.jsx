@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
+import DossierReview from "./DossierReview.jsx";
 import { QuestionsToReview, useOrchestrations } from "./QuestionReview.jsx";
 import StatusTrack from "./StatusTrack.jsx";
 import { useEnter } from "./usePanelMotion.js";
@@ -33,7 +34,7 @@ export default function Consultant() {
   };
 
   const count = (k) => (k === "all" ? items.length : items.filter((r) => r.status === k).length);
-  const waiting = tasks.filter((t) => t.status === "waiting_for_human");
+  const waiting = tasks.filter((t) => t.status === "waiting_for_human" && !t.request_id);
   const shown = items.filter((r) => filter === "all" || r.status === filter);
 
   return (
@@ -89,6 +90,9 @@ export default function Consultant() {
                 </details>
               )}
               <Recommendation rec={r.recommendation} />
+              {r.motive === "study" && r.destination === "CA" && (
+                <DossierReview request={r} task={tasks.find((t) => t.request_id === r.id)} closed={closed} onChange={reload} />
+              )}
               {r.decisions.map((d, i) => <p key={i} className="decision">{STATUS[d.decision]}. {d.reason}</p>)}
               {!closed && (
                 <div className="decide">

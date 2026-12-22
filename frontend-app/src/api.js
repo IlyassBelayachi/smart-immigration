@@ -43,7 +43,10 @@ export const api = {
     method: "POST", ...json({ question, country, pathway: pathway || null })
   }),
   orchestrations: () => call("/orchestrate"),
-  resumeOrchestration: (id, approved, note) => call(`/orchestrate/${id}/resume`, { method: "POST", ...json({ approved, note }) }),
+  reviewRequest: (requestId) => call(`/orchestrate/requests/${requestId}`, { method: "POST" }),
+  resumeOrchestration: (id, approved, note, fields = []) => call(`/orchestrate/${id}/resume`, {
+    method: "POST", ...json({ approved, note, fields })
+  }),
   me: () => call("/auth/me"),
   register: (body) => call("/auth/register", { method: "POST", ...json(body) }),
   login: (body) => call("/auth/login", { method: "POST", ...json(body) }),
