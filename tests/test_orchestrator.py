@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select
@@ -6,7 +8,7 @@ from sqlalchemy.orm import Session
 from smart_immigration import orchestrator
 from smart_immigration.accounts import db as dbm
 from smart_immigration.accounts import security
-from smart_immigration.accounts.models import AuditLog, OrchestrationTask, User
+from smart_immigration.accounts.models import AuditLog, ImmigrationRequest, OrchestrationTask, RequestPdf, User
 from smart_immigration.api import app
 from smart_immigration.knowledge.controller import Verdict
 from smart_immigration.orchestrator import resume, start
@@ -168,3 +170,90 @@ def test_api_flow(clients, db):
     assert len(db.scalars(select(OrchestrationTask)).all()) == 1
     actions = db.scalars(select(AuditLog.action)).all()
     assert actions == ["orchestration_started", "orchestration_decided"]
+
+
+# ---------- Le Lecteur de documents ----------
+SPECIMENS = Path(__file__).resolve().parents[1] / "data" / "synthetic"
+
+
+def add_request(db, user_id, profile, kind="financial", content=None, destination="CA"):
+    extracted = {"extracted_document": {"document_type": kind}} if kind else {}
+    req = ImmigrationRequest(user_id=user_id, motive="study", destination=destination, profile={**profile, **extracted})
+    if kind:
+        req.original_pdf = RequestPdf(filename="specimen.pdf", content=content or (SPECIMENS / f"{kind}.pdf").read_bytes())
+    db.add(req)
+    db.commit()
+    return req.id
+
+
+def confirmed(task, **corrections):
+    return [{"document_id": f["document_id"], "field_name": f["field_name"], "value": corrections.get(f["field_name"], f["value"])}
+            for d in task["proposal"]["documents"] for f in d["fields"]]
+
+
+def test_reader_fields_count_only_after_human_confirmation(clients, db, people):
+    request_id = add_request(db, people["cand"], {"family_size": 1})
+    r = clients["cons"].post(f"/orchestrate/requests/{request_id}")
+    assert r.status_code == 200, r.text
+    task = r.json()
+    assert task["status"] == "waiting_for_human" and task["request_id"] == request_id
+    assert [a["agent"] for a in task["waiting"]["agents"]] == ["dossier.reader", "dossier.checker"]
+    assert {f["field_name"]: f["value"] for f in confirmed(task)}["amount"] == "45000.00"
+    assert task["proposal"]["dossier"]["funds_from_documents_cad"] is None  # lu mais pas encore confirme
+    db.expire_all()
+    assert db.get(OrchestrationTask, task["task_id"]).state["upload"] is None  # le PDF n'est pas recopie dans la tache
+    done = clients["cons"].post(f"/orchestrate/{task['task_id']}/resume",
+                                json={"approved": True, "note": "Champs relus.", "fields": confirmed(task)}).json()
+    report = done["report"]["dossier"]
+    assert report["funds_from_documents_cad"] == 45000 and report["pending_fields"] == 0 and report["can_validate"]
+    assert [s["agent"] for s in done["report"]["steps"]] == ["dossier.reader", "dossier.checker", "dossier.checker"]
+
+
+def test_correction_reveals_a_contradiction_with_the_profile(clients, db, people):
+    request_id = add_request(db, people["cand"], {"funds_available_cad": 45000})
+    task = clients["cons"].post(f"/orchestrate/requests/{request_id}").json()
+    done = clients["cons"].post(f"/orchestrate/{task['task_id']}/resume", json={
+        "approved": True, "note": "Montant corrigé.", "fields": confirmed(task, amount="12000")}).json()
+    report = done["report"]["dossier"]
+    assert [c["field_name"] for c in report["contradictions"]] == ["funds_available_cad"] and not report["can_validate"]
+
+
+def test_empty_or_rejected_fields_are_not_confirmed(clients, db, people):
+    request_id = add_request(db, people["cand"], {})
+    first, second = (clients["cons"].post(f"/orchestrate/requests/{request_id}").json() for _ in range(2))
+    partial = clients["cons"].post(f"/orchestrate/{first['task_id']}/resume", json={
+        "approved": True, "note": "Montant illisible.", "fields": confirmed(first, amount=" ")}).json()
+    assert partial["report"]["dossier"]["pending_fields"] == 1
+    assert partial["report"]["dossier"]["funds_from_documents_cad"] is None
+    refused = clients["cons"].post(f"/orchestrate/{second['task_id']}/resume", json={
+        "approved": False, "note": "Mauvaise pièce.", "fields": confirmed(second)}).json()
+    assert refused["status"] == "rejected_by_human"
+    assert refused["report"]["dossier"]["funds_from_documents_cad"] is None
+
+
+def test_unknown_field_is_refused_and_task_stays_open(clients, db, people):
+    request_id = add_request(db, people["cand"], {})
+    task = clients["cons"].post(f"/orchestrate/requests/{request_id}").json()
+    path, forged = f"/orchestrate/{task['task_id']}/resume", [{"document_id": "autre", "field_name": "amount", "value": "1"}]
+    assert clients["cons"].post(path, json={"approved": True, "note": "essai", "fields": forged}).status_code == 422
+    assert clients["cons"].post(path, json={"approved": True, "note": "essai", "fields": []}).status_code == 200
+
+
+def test_unreadable_or_missing_pdf_still_checks_the_profile(clients, db, people):
+    broken = add_request(db, people["cand"], {}, content=b"pas un pdf")
+    without = add_request(db, people["cand"], {}, kind=None)
+    task = clients["cons"].post(f"/orchestrate/requests/{broken}").json()
+    assert {a["agent"]: a["status"] for a in task["waiting"]["agents"]}["dossier.reader"] == "error"
+    assert task["proposal"]["documents"] == [] and task["proposal"]["dossier"]["assessment"]["results"]
+    task = clients["cons"].post(f"/orchestrate/requests/{without}").json()
+    assert [a["agent"] for a in task["waiting"]["agents"]] == ["dossier.checker"]
+
+
+def test_only_a_consultant_can_run_agents_on_a_covered_request(clients, db, people):
+    request_id = add_request(db, people["cand"], {})
+    assert clients["cand"].post(f"/orchestrate/requests/{request_id}").status_code == 403
+    assert clients["cons"].post("/orchestrate/requests/9999").status_code == 404
+    other = add_request(db, people["cand"], {}, kind=None, destination="FR")
+    assert clients["cons"].post(f"/orchestrate/requests/{other}").status_code == 422
+    clients["cons"].post(f"/orchestrate/requests/{request_id}")
+    assert clients["cand"].get("/orchestrate").json() == []  # la relecture reste chez le consultant
