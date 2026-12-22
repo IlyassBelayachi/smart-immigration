@@ -68,6 +68,12 @@ export default function Consultant() {
               {r.original_pdf && (
                 <p><a href={api.originalPdfUrl(r.id)}>Télécharger le PDF original · {r.original_pdf.filename}</a></p>
               )}
+              {r.documents.length > 0 && <>
+                <h4>Documents joints par le candidat</h4>
+                <ul>{r.documents.map(item => <li key={item.id}>
+                  {item.label} · <a href={api.requestDocumentUrl(r.id, item.id)}>{item.filename}</a>
+                </li>)}</ul>
+              </>}
               {!r.recommendation?.provided_fields && typeof r.profile?.project_description === "string" && r.profile.project_description && <p>{r.profile.project_description}</p>}
               {Array.isArray(r.profile?.extracted_document?.fields) && (
                 <details>
