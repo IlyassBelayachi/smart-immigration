@@ -41,6 +41,7 @@ Sans `SMTP_HOST`, les emails **s'affichent dans la console du serveur** (mode d�
 - Backend : `cd src && uvicorn smart_immigration.api:app --reload`
 - Interface (dev) : `cd frontend-app && npm install && npm run dev` → http://localhost:5173
 - Interface servie par l'API : `cd frontend-app && npm run build` → http://127.0.0.1:8000/app/
+- Compte candidat de démo, sans caméra (PowerShell, à la racine) : `$env:DEMO_MODE = "1"; python scripts/create_demo_candidate.py` → affiche l'email et le mot de passe ; refuse si `DEMO_MODE` n'est pas `1`.
 - Tests : `pytest -q`
 
 ## À faire plus tard
