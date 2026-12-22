@@ -35,6 +35,10 @@ const json = (body) => ({
 });
 
 export const api = {
+  knowledgeHealth: () => call("/health"),
+  askControlled: (question, country, pathway) => call("/ask/controlled", {
+    method: "POST", ...json({ question, country, pathway: pathway || null })
+  }),
   me: () => call("/auth/me"),
   register: (body) => call("/auth/register", { method: "POST", ...json(body) }),
   login: (body) => call("/auth/login", { method: "POST", ...json(body) }),
@@ -46,7 +50,6 @@ export const api = {
   resendConfirmation: (email) => call("/auth/resend-confirmation", { method: "POST", ...json({ email }) }),
   forgotPassword: (email) => call("/auth/forgot-password", { method: "POST", ...json({ email }) }),
   resetPassword: (token, password) => call("/auth/reset-password", { method: "POST", ...json({ token, password }) }),
-  ask: (body) => call("/ask/controlled", { method: "POST", ...json(body) }),
   myRequests: () => call("/requests"),
   formOptions: () => call("/requests/form-options"),
   orientation: (answers) => call("/requests/orientation", { method: "POST", ...json(answers) }),
@@ -55,7 +58,14 @@ export const api = {
     method: "POST", headers: { "Content-Type": file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "text/plain" }, body: file
   }),
   supplement: (id, message) => call(`/requests/${id}/supplement`, { method: "POST", ...json({ message }) }),
-  createRequest: (body) => call("/requests", { method: "POST", ...json(body) }),
+  createRequest: (body, originalPdf) => {
+    if (!originalPdf) return call("/requests", { method: "POST", ...json(body) });
+    const form = new FormData();
+    form.set("payload", JSON.stringify(body));
+    form.set("pdf", new Blob([originalPdf], { type: "application/pdf" }), originalPdf.name);
+    return call("/requests/with-pdf", { method: "POST", body: form });
+  },
+  originalPdfUrl: (id) => `/consultant/requests/${id}/original-pdf`,
   consultantRequests: () => call("/consultant/requests"),
   decide: (id, body) => call(`/consultant/requests/${id}/decision`, { method: "POST", ...json(body) }),
 };

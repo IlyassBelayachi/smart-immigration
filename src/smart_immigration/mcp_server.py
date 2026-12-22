@@ -11,10 +11,8 @@ from __future__ import annotations
 
 from .dossier.checklist import build_checklist
 from .dossier.rules import assess
-from .knowledge.controller import review
-from .knowledge.qa import answer
-from .knowledge.routes import ControlledAnswer, get_index
-from .schemas import ApplicantProfile, AssessmentReport, ChecklistResponse
+from .knowledge.routes import ControlledAnswer, ask_controlled, list_coverage
+from .schemas import ApplicantProfile, AskRequest, AssessmentReport, ChecklistResponse
 
 try:  # SDK MCP 2.x
     from mcp.server.mcpserver import MCPServer as _Server
@@ -37,16 +35,8 @@ def search_rules(question: str, country: str, pathway: str | None = None, top_k:
               disponible pour DE, ES, IT seulement.
     Renvoie la reponse avec ses sources et le verdict du Controleur (ok / review / blocked).
     """
-    resp = answer(get_index(), question, max(1, min(top_k, 10)), country, pathway)
-    return ControlledAnswer(response=resp, verdict=review(resp, country))
-
-
-def list_coverage() -> dict[str, list[str]]:
-    """Pays couverts par la recherche et motifs disponibles pour chacun."""
-    coverage: dict[str, set[str]] = {}
-    for chunk in get_index().chunks:
-        coverage.setdefault(chunk.country, set()).add(chunk.pathway)
-    return {country: sorted(paths) for country, paths in sorted(coverage.items())}
+    return ask_controlled(AskRequest(question=question, country=country, pathway=pathway,
+                                     top_k=max(1, min(top_k, 10))))
 
 
 def assess_study_permit_ca(profile: ApplicantProfile) -> AssessmentReport:

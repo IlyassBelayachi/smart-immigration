@@ -20,6 +20,13 @@ Les pages `studyinthestates.dhs.gov` et `uscis.gov` n'ont pas pu être lues (ref
    - **Nom de pays** : si la recherche est limitée à un pays et que la question nomme un autre pays (« Schengen » avec le filtre US), le système s'abstient.
    Limite : une question écrite en minuscules sans nom de pays (« sevis fee » avec le filtre CA) n'est pas arrêtée par ces deux règles. Seuils toujours provisoires.
 
+## Utiliser l’écran dans le portail React
+
+- Une fois connecté comme candidat ou consultant, ouvrir **Questions sur les démarches** dans l’en-tête. Choisir un pays ou une zone parmi ceux du corpus, puis poser une question. Le portail affiche la réponse et ses sources ou indique pourquoi les sources disponibles ne permettent pas de répondre.
+- **Retour à mon espace** ramène à l’écran précédent et conserve la saisie en cours, y compris dans le formulaire candidat.
+- Le portail appelle `/ask/controlled`. Le Contrôleur vérifie les sources et le contenu de la réponse. Il signale les réponses à relire et retire le texte et les sources des réponses bloquées. Une abstention du Chercheur reste visible avec sa raison.
+- En développement, lancer l’API sur le port 8000 puis exécuter `npm ci` et `npm run dev` dans `frontend-app/`. Pour une API sur un autre port, définir `SMART_IMMIGRATION_API_URL` avant de lancer Vite. Avec `npm run build`, FastAPI sert le portail sur `/app/` après démarrage.
+
 ## Évaluer
 `python -m smart_immigration.knowledge.evaluate` (depuis `src/`) ; avec `RAG_EMBEDDINGS=1` il compare BM25 et hybride. Les 24 questions de `data/eval/questions.jsonl` ont été écrites par l'assistant à partir du corpus : les résultats sont **optimistes**. À faire : ajouter des questions écrites par vous deux, sans regarder le corpus, avant de citer un chiffre devant le jury.
 

@@ -52,6 +52,9 @@ export default function Consultant() {
             <article key={r.id} className="req">
               <h3>Demande {r.id} · {MOTIVES[r.motive]} · {COUNTRIES[r.destination] || r.destination} <span className={"status s-" + r.status}>{STATUS[r.status]}</span></h3>
               <StatusTrack status={r.status} />
+              {r.original_pdf && (
+                <p><a href={api.originalPdfUrl(r.id)}>Télécharger le PDF original · {r.original_pdf.filename}</a></p>
+              )}
               {!r.recommendation?.provided_fields && typeof r.profile?.project_description === "string" && r.profile.project_description && <p>{r.profile.project_description}</p>}
               {Array.isArray(r.profile?.extracted_document?.fields) && (
                 <details>

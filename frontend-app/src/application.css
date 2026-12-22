@@ -1,0 +1,164 @@
+/* Espace candidat et formulaire de demande */
+.candidate-workspace {
+  --form-ink: #24243c;
+  --form-muted: #55556b;
+  --form-line: #dddce7;
+  --form-surface: #f5f4f9;
+  --form-accent: #83294e;
+  color: var(--form-ink);
+}
+
+.candidate-workspace .welcome {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: clamp(1.25rem, 3.5vw, 2.1rem);
+  margin-bottom: 1rem;
+  background: #27263f;
+  color: #fff;
+  border-radius: 20px;
+}
+.candidate-workspace .welcome h1,
+.candidate-workspace .welcome p { margin: 0; }
+.candidate-workspace .welcome p { color: #e4e2ed; font-size: .88rem; }
+.candidate-workspace .welcome .chip { padding: .2rem .6rem; }
+.candidate-workspace .subnav {
+  width: 100%;
+  margin-bottom: 1rem;
+  border: 1px solid var(--form-line);
+  border-radius: 14px;
+  background: #fff;
+}
+.candidate-workspace .subnav button { border-radius: 9px; white-space: nowrap; }
+.candidate-workspace .subnav .on { background: #f3e8ef; color: var(--form-accent); box-shadow: none; }
+.candidate-workspace .panel { border-color: var(--form-line); }
+.candidate-workspace .panel:has(> .application-form) { padding: 0; overflow: hidden; }
+.candidate-empty { border: 1px dashed var(--form-line); border-radius: 12px; padding: 1.25rem; background: var(--form-surface); }
+
+.application-form {
+  display: grid;
+  grid-template-columns: clamp(12rem, 23vw, 16rem) minmax(0, 1fr);
+}
+.application-rail {
+  padding: 1.8rem 1.25rem;
+  background: var(--form-surface);
+  border-inline-end: 1px solid var(--form-line);
+}
+.application-rail h2 { font-size: 1.15rem; margin-bottom: 1.35rem; }
+.application-steps {
+  display: grid;
+  gap: .35rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.application-steps li {
+  display: flex;
+  align-items: center;
+  gap: .65rem;
+  min-height: 2.7rem;
+  padding: .35rem .45rem;
+  border-radius: 9px;
+  color: var(--form-muted);
+  font-size: .875rem;
+}
+.application-steps li span {
+  display: grid;
+  flex: 0 0 1.65rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  place-items: center;
+  border: 1px solid #ceccd9;
+  border-radius: 50%;
+  font-weight: 700;
+}
+.application-steps li[data-complete] span { background: #e1eee7; color: #236444; border-color: transparent; }
+.application-steps li[aria-current="step"] { background: #eae3ef; color: var(--form-accent); }
+.application-steps li[aria-current="step"] span { background: var(--form-accent); border-color: transparent; color: #fff; }
+.application-content { min-width: 0; padding: clamp(1.1rem, 3vw, 2rem); }
+.application-stage { border-bottom: 1px solid var(--form-line); padding-bottom: 1rem; margin-bottom: 1.35rem; }
+.application-stage p { margin: 0; color: var(--form-muted); font-size: .9rem; }
+.application-stage h3 { font-size: clamp(1.55rem, 3.2vw, 2.15rem); margin: .3rem 0; }
+.application-stage h3:focus { outline: none; }
+.application-form .grid2 { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
+.application-form .field-wide { grid-column: 1 / -1; }
+.application-form label, .application-form legend { font-size: .9rem; line-height: 1.4; font-weight: 650; }
+.application-form input, .application-form select, .application-form textarea {
+  min-width: 0;
+  min-height: 2.8rem;
+  background: #fff;
+  border: 1px solid #c8c7d5;
+  border-radius: 9px;
+  color: var(--form-ink);
+  margin-top: .4rem;
+}
+.application-form textarea { resize: vertical; background: #fcfbfe; }
+.application-form :is(input, select, textarea):focus { border-color: var(--form-accent); box-shadow: 0 0 0 3px #861f5522; }
+.application-form input::placeholder, .application-form textarea::placeholder { color: #68677b; }
+.application-form input[type="number"] { font-variant-numeric: tabular-nums; }
+.application-form input[type="date"] { min-width: 0; color-scheme: light; font-variant-numeric: tabular-nums; }
+.application-field { margin-bottom: 1rem; min-width: 0; }
+.application-field > label { margin: 0; }
+.application-form .date-range, .application-section {
+  min-width: 0;
+  margin: .2rem 0 1rem;
+  border: 1px solid var(--form-line);
+  border-radius: 12px;
+  padding: .8rem 1rem .35rem;
+}
+.application-section legend, .date-range legend { padding: 0 .35rem; }
+.date-control, .money-control {
+  display: flex;
+  margin-top: .4rem;
+  min-width: 0;
+  align-items: stretch;
+}
+.application-form :is(.date-control, .money-control) :is(input, select) { margin: 0; }
+.date-control input, .money-control input { flex: 1 1 0; border-start-end-radius: 0; border-end-end-radius: 0; }
+.date-control input:focus, .money-control input:focus { z-index: 1; }
+.application-form .calendar-trigger, .application-form .money-control select, .input-unit {
+  background: #efedf6;
+  border: 1px solid #c8c7d5;
+  border-inline-start: 0;
+  border-radius: 0 9px 9px 0;
+  color: var(--form-ink);
+  font-size: .81rem;
+  padding-inline: .65rem;
+}
+.application-form .money-control select { width: auto; }
+.input-unit { display: grid; place-items: center; }
+.application-recap { margin-bottom: 1rem; padding: .95rem 1rem .25rem; background: var(--form-surface); border-radius: 12px; }
+.application-recap summary { font-weight: 650; cursor: pointer; margin-bottom: .85rem; }
+.application-recap dd { min-width: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.application-recap dt { flex: 0 0 clamp(6.5rem, 29%, 11rem); }
+.application-form .application-documents { border-style: dashed; background: #fcfbfe; padding-bottom: 1rem; }
+.application-documents input[type="file"] { padding: .35rem; max-width: 100%; }
+.application-documents input::file-selector-button {
+  border: 0;
+  border-radius: 6px;
+  padding: .38rem .65rem;
+  margin-inline-end: .55rem;
+  background: #eae3ef;
+  color: var(--form-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.application-actions { justify-content: space-between; padding-top: 1rem; margin-top: 1.3rem; border-top: 1px solid var(--form-line); }
+.application-actions .primary { margin-inline-start: auto; }
+
+@media (max-width: 840px) {
+  .application-form { grid-template-columns: minmax(0, 1fr); }
+  .application-rail { padding: .9rem 1rem; border-inline-end: 0; border-bottom: 1px solid var(--form-line); }
+  .application-rail h2 { margin-bottom: .7rem; }
+  .application-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .application-steps li { align-items: flex-start; flex-direction: column; font-size: .78rem; }
+}
+@media (max-width: 600px) {
+  .candidate-workspace .welcome { align-items: start; flex-direction: column; gap: .65rem; }
+  .candidate-workspace .subnav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .candidate-workspace .subnav button { white-space: normal; padding-inline: .4rem; font-size: .9rem; }
+  .application-form .grid2 { grid-template-columns: minmax(0, 1fr); }
+  .application-steps li { font-size: 0; padding: .25rem; align-items: center; }
+  .application-steps li span { font-size: .8rem; }
+}

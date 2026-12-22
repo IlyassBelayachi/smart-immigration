@@ -32,6 +32,53 @@ Le prototype local permet à un candidat fictif de préparer un dossier d’immi
 
 ## Historique
 
+### 16 décembre 2026 — Intégration du travail du binôme
+
+- La branche `p1/chef-orchestre` ajoute le corpus Allemagne, Espagne et Italie, l’abstention stricte, l’écran Assistant, le serveur MCP en lecture et le chef d’orchestre LangGraph. Le graphe couvre le Chercheur, le Contrôleur et le Vérificateur de critères, avec pause et reprise humaines via l’API.
+- Le portail React réutilise le même écran RAG depuis les deux points d’accès. Il propose les motifs disponibles dans le corpus et affiche les dates de consultation. L’outil MCP applique aussi le masquage côté serveur en cas de blocage.
+- Les 124 tests Python et la compilation React passent. Edge confirme la recherche par motif, l’abstention pour un pays incompatible et la conservation du brouillon. Sur le jeu interne RAG avec filtre pays, la source attendue figure dans les trois premiers résultats pour 34 questions sur 35, avec 9 abstentions correctes sur 9.
+- Le chef d’orchestre garde les tâches en mémoire. La prochaine étape est de relier sa validation au parcours authentifié du consultant et de mesurer la chaîne sur des scénarios indépendants.
+
+### 15 décembre 2026 — Recette complète depuis l’inscription
+
+- Le portail a été recompilé et relancé sur le port 8768 avec deux comptes fictifs. Une instance isolée et une base distincte ont servi à la recette Edge.
+- L’inscription candidat avec CIN fictive, défi et capture webcam simulée a abouti. La reconnaissance faciale et l’OCR de CIN étaient simulés. La confirmation par e-mail était désactivée pour cet essai. L’inscription consultant par invitation a aussi été vérifiée.
+- Le candidat a comparé les destinations par PIB, choisi le Canada, posé une question sourcée contrôlée, rempli sa demande et corrigé un champ extrait du PDF. Le consultant a téléchargé le fichier, demandé un complément et approuvé le dossier après réponse. La décision était visible après rechargement. Le PDF téléchargé avant et après approbation correspondait au fichier déposé. L’API a refusé le lien au candidat et à un visiteur.
+
+### 10 décembre 2026 — Comparaison de PIB dans l’entretien d’orientation
+
+- L’entretien répond à une demande de comparaison du PIB par habitant avant de reprendre la question de dossier en attente. Il clarifie le pays de référence et le multiple si nécessaire, conserve le filtre et affiche la comparaison dans la conversation.
+- Données Banque mondiale, indicateur NY.GDP.PCAP.CD, millésime 2024, 200 économies avec valeur disponible. Le seuil de cinq fois le Maroc est de 20 765,95 USD par habitant et 64 économies du fichier l’atteignent.
+- Échange de la capture reproduit dans Edge. La compilation React et 91 tests Python passent. Une nouvelle instance locale tourne sur le port 8768 avec des comptes fictifs et une base séparée.
+
+### 10 décembre 2026 — Refonte du formulaire candidat
+
+- Entête et navigation candidat restructurés. Le formulaire affiche cinq étapes, avec une colonne de progression sur ordinateur et une version compacte sur mobile.
+- La liste de destination propose 249 pays et territoires, dont les États-Unis, avec une option « Destination à définir ». Le dépôt accepte ces codes. Les verdicts automatisés restent centrés sur Canada–Études.
+- Les dates de départ, de séjour, d’études et de dépôt utilisent des calendriers. Le formulaire distingue les périodes, les montants avec devise, les choix de situation, les champs numériques avec unité et les descriptions. Les provinces et territoires canadiens sont disponibles. Le récapitulatif inclut le budget et les données du permis d’études.
+- Compilation React réussie. Recette Edge de bout en bout côté formulaire pour États-Unis–Études avec envoi intercepté. Sur mobile, vérification du dossier Canada–Études jusqu’à la lecture du PDF. Le portail local sert la nouvelle compilation.
+
+### 10 décembre 2026 — Contrôleur raccordé au portail React
+
+- Le portail React utilise `/ask/controlled` dans les espaces candidat et consultant. Une réponse à relire est signalée. Le texte et les liens d’une réponse bloquée sont retirés de la réponse de l’API et masqués dans le portail. Le parcours distingue ce blocage de l’abstention du Chercheur.
+- Le Contrôleur a été repris de la branche `p1/agent-controleur`. Le corpus actuel et la route `/ask` utilisée par les autres clients sont conservés.
+- Portail compilé et lancé localement avec une base SQLite de démonstration et deux comptes fictifs, dont un candidat préparé avec une identité vérifiée.
+
+### 10 décembre 2026 — PDF original dans React et vérification des agents
+
+- Le dossier Canada–Études conserve le PDF original du spécimen et les champs corrigés. Les deux sont enregistrés lors du même dépôt. Le consultant télécharge le PDF depuis le rapport, y compris après approbation. Le dépôt sans PDF reste disponible pour les dossiers sans pièce ou avec un spécimen TXT.
+- Recette Edge sur une base SQLite temporaire. Lecture et correction du PDF fictif, dépôt, examen, demande de complément, réponse et approbation réussis. Le PDF téléchargé avant et après approbation est identique octet pour octet au fichier déposé. L’API refuse le lien à un visiteur et au candidat. Compilation React réussie et 87 tests Python réussis.
+- Le Chercheur BM25, l’extraction et les règles sont utilisés dans le portail. Les points d’entrée `AgentResult` du Lecteur et du Vérificateur passent le scénario automatisé qui demande une confirmation puis reprend les contrôles. Les tests d’identité utilisent des modèles simulés. La webcam réelle reste à valider.
+- Le Contrôleur est présent sur `p1/agent-controleur`. Ses tests et ceux de la chaîne Connaissance passent sur cette branche (43 tests). Le portail appelle encore `/ask`. Celui-ci doit être raccordé au Contrôleur pour prendre en compte ses verdicts.
+- Le chef d’orchestre prévu dans la vision reste à implémenter. Il doit notamment coordonner les agents, enregistrer la pause pour validation humaine, puis permettre la reprise. La reformulation et la relance de recherche prévues pour le Chercheur restent à faire.
+
+### 10 décembre 2026 — Écran RAG et recette React Canada–Études
+
+- L’écran **Questions sur les démarches** est disponible dans les deux espaces React. Le pays est requis et la liste provient du corpus. L’écran affiche les sources ou le motif d’abstention. Le retour à l’espace candidat conserve le formulaire ouvert.
+- Recette dans Edge avec deux sessions et une base SQLite temporaire. Le candidat fictif a été préparé en base avec une identité vérifiée. Le consultant fictif a créé son compte par invitation dans l’interface. Aucun document d’identité réel n’a servi à cette recette.
+- Scénario vérifié. Question Canada sourcée, abstention hors corpus, retour au formulaire, lecture d’un spécimen PDF, correction d’un champ, examen des critères par le consultant, demande et réponse au complément, puis approbation motivée visible par le candidat.
+- Le portail React transmet les champs extraits. La conservation du PDF original dans le dossier React et la vérification d’identité par webcam restent à valider séparément.
+
 ### Comptes fictifs pour la démo React
 
 - Deux comptes de test ont été créés dans la base SQLite locale, un par rôle. La connexion et le rôle de chaque compte ont été vérifiés sur le port 8002.

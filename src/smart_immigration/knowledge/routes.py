@@ -5,10 +5,9 @@ import os
 from functools import lru_cache
 
 from fastapi import APIRouter
-
-from ..schemas import AskRequest, AskResponse
 from pydantic import BaseModel
 
+from ..schemas import AskRequest, AskResponse
 from .controller import Verdict, review
 from .qa import answer
 from .retrieval import CORPUS_PATH, LexicalIndex, load_chunks
@@ -34,8 +33,17 @@ def get_index():
 @router.get("/health")
 def health() -> dict:
     index = get_index()
+    coverage = list_coverage()
     return {"status": "ok", "chunks": len(index.chunks), "method": index.method,
-            "countries": sorted({c.country for c in index.chunks})}
+            "countries": list(coverage), "pathways": coverage}
+
+
+def list_coverage() -> dict[str, list[str]]:
+    """Liste les pays et les parcours disponibles dans le corpus."""
+    coverage: dict[str, set[str]] = {}
+    for chunk in get_index().chunks:
+        coverage.setdefault(chunk.country, set()).add(chunk.pathway)
+    return {country: sorted(paths) for country, paths in sorted(coverage.items())}
 
 
 @router.post("/ask", response_model=AskResponse)
@@ -50,6 +58,11 @@ class ControlledAnswer(BaseModel):
 
 @router.post("/ask/controlled", response_model=ControlledAnswer)
 def ask_controlled(req: AskRequest) -> ControlledAnswer:
-    """Reponse du Chercheur relue par le Controleur. Si `verdict.status` = blocked, l'interface ne montre pas la reponse."""
-    resp = answer(get_index(), req.question, req.top_k, req.country, req.pathway)
-    return ControlledAnswer(response=resp, verdict=review(resp, req.country))
+    response = ask(req)
+    verdict = review(response, req.country)
+    if verdict.status == "blocked":
+        response = AskResponse(
+            question=response.question, answered=False, answer=None, evidence=[],
+            abstention_reason="Le Contrôleur a bloqué cette réponse. Une vérification humaine est nécessaire.",
+        )
+    return ControlledAnswer(response=response, verdict=verdict)

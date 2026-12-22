@@ -1,0 +1,111 @@
+import React, { useEffect, useState } from "react";
+import { api } from "./api.js";
+import { COUNTRIES, MOTIVES } from "./labels.js";
+
+const countryLabels = { ...COUNTRIES, US: "États-Unis", SCHENGEN: "Espace Schengen" };
+
+const sourceDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
+
+export default function Knowledge({ suggestedCountry, embedded = false }) {
+  const [countries, setCountries] = useState(null);
+  const [pathways, setPathways] = useState({});
+  const [pathway, setPathway] = useState("");
+  const [country, setCountry] = useState("");
+  const [question, setQuestion] = useState("");
+  const [controlled, setControlled] = useState(null);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api.knowledgeHealth().then(data => {
+      if (!active) return;
+      const available = data.countries ?? [];
+      setCountries(available);
+      setPathways(data.pathways ?? {});
+      setCountry(available.includes(suggestedCountry) ? suggestedCountry : "");
+    })
+      .catch(() => {
+        if (active) setError("La liste des pays est indisponible. Revenez à votre espace puis rouvrez cet écran pour réessayer.");
+      });
+    return () => { active = false; };
+  }, [suggestedCountry]);
+
+  async function submit(event) {
+    event.preventDefault();
+    const text = question.trim();
+    if (!country || text.length < 3 || busy) return;
+    setBusy(true);
+    setError("");
+    setControlled(null);
+    try {
+      setControlled(await api.askControlled(text, country, pathway));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const result = controlled?.response;
+  const verdict = controlled?.verdict;
+  const blocked = verdict?.status === "blocked";
+  const motives = (pathways[country] ?? []).filter(code => Object.hasOwn(MOTIVES, code));
+
+  return (
+    <section className={embedded ? undefined : "panel"}>
+      <h2>Questions sur les démarches</h2>
+      <form onSubmit={submit}>
+        <div className="grid2">
+        <label>Pays ou zone
+          <select value={country} onChange={event => {
+            setCountry(event.target.value);
+            setPathway("");
+            setControlled(null);
+            setError("");
+          }} required disabled={busy || !countries?.length}>
+            <option value="">{countries ? "Choisir un pays ou une zone" : "Chargement des pays…"}</option>
+            {countries?.map(code => <option key={code} value={code}>{countryLabels[code] ?? code}</option>)}
+          </select>
+        </label>
+        {motives.length > 0 && <label>Motif (facultatif)
+          <select value={pathway} onChange={event => {
+            setPathway(event.target.value);
+            setControlled(null);
+            setError("");
+          }} disabled={busy}>
+            <option value="">Tous les motifs disponibles</option>
+            {motives.map(code => <option key={code} value={code}>{MOTIVES[code]}</option>)}
+          </select>
+        </label>}
+        </div>
+        <label>Votre question
+          <textarea value={question} onChange={event => setQuestion(event.target.value)}
+            placeholder="Quels justificatifs sont demandés pour un permis d’études ?" maxLength={1000} required disabled={busy} />
+        </label>
+        <button className="primary" disabled={busy || !country || question.trim().length < 3}>Rechercher dans les sources</button>
+      </form>
+      {busy && <p role="status">Recherche en cours…</p>}
+      {error && <p className="error" role="alert">{error}</p>}
+      {result && <article className="req" aria-live="polite">
+        <h3>{result.question}</h3>
+        {blocked && <p className="error">Réponse bloquée par le Contrôleur. Une vérification humaine est nécessaire.</p>}
+        {verdict.status === "review" && <p className="hint">Vérification humaine recommandée avant d’utiliser cette réponse.</p>}
+        {verdict.status === "ok" && result.answered && <p className="hint">Sources vérifiées par le Contrôleur.</p>}
+        {verdict.reasons.length > 0 && <ul>{verdict.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>}
+        {!blocked && (result.answered
+          ? <p style={{ whiteSpace: "pre-wrap" }}>{result.answer}</p>
+          : <p>{result.abstention_reason || "Les sources disponibles ne permettent pas de répondre à cette question."}</p>)}
+        {!blocked && result.evidence.length > 0 && <>
+          <h4>Sources consultées</h4>
+          <ol>{result.evidence.map((source, index) => <li key={source.chunk_id ?? index}>
+            {source.excerpt && <p>{source.excerpt}</p>}
+            <a href={source.url} target="_blank" rel="noreferrer">{source.title}</a>
+            {source.section && <span> · {source.section}</span>}
+            {source.retrieved_at && <small>Lue le {sourceDate.format(new Date(source.retrieved_at))}</small>}
+          </li>)}</ol>
+        </>}
+      </article>}
+    </section>
+  );
+}
