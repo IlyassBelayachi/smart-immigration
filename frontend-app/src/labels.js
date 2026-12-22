@@ -15,4 +15,7 @@ export const STATUS = {
   rejected: "Refusée",
 };
 export const VERDICT = { MEETS: "Critère rempli", DOES_NOT_MEET: "Critère non rempli", UNKNOWN: "Information manquante" };
-export { COUNTRIES } from "./countries.js";
+import { COUNTRIES } from "./countries.js";
+export { COUNTRIES };
+// Le corpus couvre aussi une zone qui n'est pas un pays.
+export const ZONES = { ...COUNTRIES, US: "États-Unis", SCHENGEN: "Espace Schengen" };

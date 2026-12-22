@@ -172,7 +172,7 @@ export default function Candidate({ user, onUser }) {
           setF(current => ({ ...current, destination, motive, project_description: [current.project_description, extra].filter(Boolean).join("\n").slice(0, 2500) }));
           setTab("new");
         }} />}
-        {tab === "assistant" && <Knowledge suggestedCountry={f.destination} embedded />}
+        {tab === "assistant" && <Knowledge suggestedCountry={f.destination} embedded canEscalate />}
         {tab === "requests" && (
           <>
             <h2>Mes demandes</h2>

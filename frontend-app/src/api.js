@@ -39,6 +39,11 @@ export const api = {
   askControlled: (question, country, pathway) => call("/ask/controlled", {
     method: "POST", ...json({ question, country, pathway: pathway || null })
   }),
+  askConsultant: (question, country, pathway) => call("/orchestrate", {
+    method: "POST", ...json({ question, country, pathway: pathway || null })
+  }),
+  orchestrations: () => call("/orchestrate"),
+  resumeOrchestration: (id, approved, note) => call(`/orchestrate/${id}/resume`, { method: "POST", ...json({ approved, note }) }),
   me: () => call("/auth/me"),
   register: (body) => call("/auth/register", { method: "POST", ...json(body) }),
   login: (body) => call("/auth/login", { method: "POST", ...json(body) }),

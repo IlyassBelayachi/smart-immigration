@@ -1,67 +1,169 @@
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
 from smart_immigration import orchestrator
+from smart_immigration.accounts import db as dbm
+from smart_immigration.accounts import security
+from smart_immigration.accounts.models import AuditLog, OrchestrationTask, User
+from smart_immigration.api import app
 from smart_immigration.knowledge.controller import Verdict
 from smart_immigration.orchestrator import resume, start
 
 BLUE = "What is the Blue Card salary threshold in Germany?"
+JAPAN = {"question": "Japan highly skilled professional points system", "country": "DE"}
 
 
-def test_sure_answer_needs_no_pause():
-    out = start(BLUE, "DE")
+def add_user(db, email, role):
+    user = User(email=email, full_name="SPÉCIMEN", role=role, password_hash="x", identity_status="verified", email_verified=True)
+    db.add(user)
+    db.commit()
+    return user.id
+
+
+@pytest.fixture()
+def engine(tmp_path):
+    engine = dbm.configure(f"sqlite:///{tmp_path / 'test.sqlite3'}")
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture()
+def db(engine):
+    with Session(engine, expire_on_commit=False) as session:
+        yield session
+
+
+@pytest.fixture()
+def people(db):
+    return {"cand": add_user(db, "cand@example.com", "candidate"), "other": add_user(db, "other@example.com", "candidate"),
+            "cons": add_user(db, "cons@example.com", "consultant")}
+
+
+def as_user(user_id, role):
+    return TestClient(app, cookies={security.COOKIE: security.make_token(user_id, role)})
+
+
+@pytest.fixture()
+def clients(people):
+    return {name: as_user(uid, "consultant" if name == "cons" else "candidate") for name, uid in people.items()}
+
+
+# ---------- Le graphe ----------
+def test_sure_answer_needs_no_pause(db, people):
+    out = start(db, people["cand"], BLUE, "DE")
     assert out.status == "draft_ready" and out.waiting is None
     assert "50,700" in out.report["answer"] and out.report["sources"]
     assert [s["agent"] for s in out.report["steps"]] == ["knowledge.researcher", "knowledge.controller"]
     assert "rien n'a ete soumis" in out.report["notice"].lower()
 
 
-def test_abstention_pauses_then_human_closes_without_answer():
-    out = start("Japan highly skilled professional points system", "DE")
+def test_abstention_pauses_then_human_closes_without_answer(db, people):
+    out = start(db, people["cand"], JAPAN["question"], "DE")
     assert out.status == "waiting_for_human" and out.waiting["why"]
-    done = resume(out.task_id, True, "vu")
+    done = resume(db, out.id, people["cons"], True, "vu")
     assert done.status == "completed_without_answer" and done.report["answer"] is None
-    with pytest.raises(KeyError):  # une tache terminee ne se reprend pas
-        resume(out.task_id, True)
-
-
-def test_blocked_answer_is_never_shown_even_if_human_approves(monkeypatch):
-    monkeypatch.setattr(orchestrator, "review", lambda resp, country=None: Verdict(status="blocked", reasons=["test"]))
-    out = start(BLUE, "DE")
-    assert out.status == "waiting_for_human"
-    done = resume(out.task_id, True)
+    assert done.decided_by == people["cons"] and done.decided_at and done.waiting is None
+    with pytest.raises(RuntimeError):  # une tache terminee ne se reprend pas
+        resume(db, out.id, people["cons"], False)
+    db.refresh(done)
     assert done.status == "completed_without_answer"
-    assert done.report["answer"] is None and done.report["sources"] == []
+    with pytest.raises(KeyError):
+        resume(db, "inconnue", people["cons"], True)
 
 
-def test_dossier_always_pauses_and_human_can_reject():
-    out = start(BLUE, "DE", dossier={"profile": {}})
+def test_blocked_answer_is_never_shown_even_if_human_approves(monkeypatch, clients):
+    monkeypatch.setattr(orchestrator, "review", lambda resp, country=None: Verdict(status="blocked", reasons=["test"]))
+    started = clients["cand"].post("/orchestrate", json={"question": BLUE, "country": "DE"})
+    [pending] = clients["cons"].get("/orchestrate").json()
+    assert pending["status"] == "waiting_for_human"
+    assert pending["proposal"]["answer"] is None and pending["proposal"]["sources"] == []
+    done = clients["cons"].post(f"/orchestrate/{pending['task_id']}/resume", json={"approved": True, "note": "vu avec soin"})
+    assert done.json()["status"] == "completed_without_answer"
+    assert done.json()["report"]["answer"] is None and done.json()["report"]["sources"] == []
+    assert not any("50,700" in r.text for r in (started, done, clients["cand"].get("/orchestrate")))
+
+
+def test_dossier_always_pauses_and_human_can_reject(db, people):
+    out = start(db, people["cand"], BLUE, "DE", dossier={"profile": {}})
     assert out.status == "waiting_for_human"
     assert {a["agent"] for a in out.waiting["agents"]} >= {"knowledge.researcher", "dossier.checker"}
-    done = resume(out.task_id, False, "dossier incomplet")
+    done = resume(db, out.id, people["cons"], False, "dossier incomplet")
     assert done.status == "rejected_by_human" and done.report["answer"] is None
     assert done.report["human"] == {"approved": False, "note": "dossier incomplet"}
 
 
-def test_dossier_unknowns_are_reported_not_guessed():
-    out = start(dossier={"profile": {}})
-    done = resume(out.task_id, True)
+def test_dossier_unknowns_are_reported_not_guessed(db, people):
+    out = start(db, people["cand"], dossier={"profile": {}})
+    done = resume(db, out.id, people["cons"], True)
     assert done.status == "draft_ready"
     verdicts = {r["verdict"] for r in done.report["dossier"]["assessment"]["results"]}
     assert verdicts == {"UNKNOWN"}
 
 
-def test_needs_a_question_or_a_dossier():
+def test_needs_a_question_or_a_dossier(db, people):
     with pytest.raises(ValueError):
-        start()
+        start(db, people["cand"])
 
 
-def test_api_flow():
-    client = TestClient(__import__("smart_immigration.api", fromlist=["app"]).app)
-    r = client.post("/orchestrate", json={"question": "Japan highly skilled professional points system", "country": "DE"})
+def test_paused_task_survives_a_restart_without_rerunning_agents(engine, people, monkeypatch):
+    with Session(engine) as before, before.begin():
+        task_id = start(before, people["cand"], BLUE, "DE", dossier={"profile": {}}).id
+    url = engine.url
+    engine.dispose()
+
+    def must_not_run(*args, **kwargs):
+        raise AssertionError("les agents ne doivent pas etre relances")
+
+    for name in ("answer", "review", "check_dossier"):
+        monkeypatch.setattr(orchestrator, name, must_not_run)
+    with Session(dbm.configure(url.render_as_string())) as after, after.begin():
+        done = resume(after, task_id, people["cons"], True, "relu")
+        assert done.status == "draft_ready" and "50,700" in done.report["answer"]
+        assert [s["agent"] for s in done.report["steps"]] == ["knowledge.researcher", "knowledge.controller", "dossier.checker"]
+
+
+# ---------- Les droits ----------
+def test_routes_require_login(engine):
+    anonymous = TestClient(app)
+    assert anonymous.post("/orchestrate", json=JAPAN).status_code == 401
+    assert anonymous.get("/orchestrate").status_code == 401
+    assert anonymous.post("/orchestrate/x/resume", json={"approved": True, "note": "vu avec soin"}).status_code == 401
+
+
+def test_candidate_cannot_decide_nor_see_others(clients):
+    task = clients["cand"].post("/orchestrate", json=JAPAN).json()["task_id"]
+    decision = {"approved": True, "note": "je me valide"}
+    assert clients["cand"].post(f"/orchestrate/{task}/resume", json=decision).status_code == 403
+    assert clients["other"].get("/orchestrate").json() == []
+    assert clients["cons"].post("/orchestrate", json=JAPAN).status_code == 403
+
+
+def test_uncertain_answer_is_shown_to_consultant_only_until_decision(monkeypatch, clients):
+    monkeypatch.setattr(orchestrator, "review", lambda resp, country=None: Verdict(status="review", reasons=["a relire"]))
+    started = clients["cand"].post("/orchestrate", json={"question": BLUE, "country": "DE"})
+    assert started.json()["waiting"]["why"] == ["a relire"]
+    assert "50,700" not in started.text and "50,700" not in clients["cand"].get("/orchestrate").text
+    [pending] = clients["cons"].get("/orchestrate?status=waiting_for_human").json()
+    assert "50,700" in pending["proposal"]["answer"] and pending["proposal"]["sources"]
+    clients["cons"].post(f"/orchestrate/{pending['task_id']}/resume", json={"approved": True, "note": "Réponse vérifiée."})
+    [mine] = clients["cand"].get("/orchestrate").json()
+    assert mine["status"] == "draft_ready" and "50,700" in mine["report"]["answer"]
+
+
+def test_api_flow(clients, db):
+    r = clients["cand"].post("/orchestrate", json=JAPAN)
     assert r.status_code == 200 and r.json()["status"] == "waiting_for_human"
-    task = r.json()["task_id"]
-    r = client.post(f"/orchestrate/{task}/resume", json={"approved": True})
+    path = f"/orchestrate/{r.json()['task_id']}/resume"
+    assert clients["cons"].post(path, json={"approved": True, "note": "  "}).status_code == 422
+    r = clients["cons"].post(path, json={"approved": True, "note": "Consultez l'ambassade du Japon."})
     assert r.json()["status"] == "completed_without_answer"
-    assert client.post(f"/orchestrate/{task}/resume", json={"approved": True}).status_code == 404
-    assert client.post("/orchestrate", json={}).status_code == 422
+    assert clients["cons"].post(path, json={"approved": False, "note": "trop tard"}).status_code == 409
+    assert clients["cons"].post("/orchestrate/inconnue/resume", json={"approved": True, "note": "vu avec soin"}).status_code == 404
+    assert clients["cand"].post("/orchestrate", json={}).status_code == 422
+    [mine] = clients["cand"].get("/orchestrate").json()
+    assert mine["report"]["human"]["note"] == "Consultez l'ambassade du Japon."
+    assert len(db.scalars(select(OrchestrationTask)).all()) == 1
+    actions = db.scalars(select(AuditLog.action)).all()
+    assert actions == ["orchestration_started", "orchestration_decided"]

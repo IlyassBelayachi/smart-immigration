@@ -87,6 +87,21 @@ class Decision(Base):
     request: Mapped[ImmigrationRequest] = relationship(back_populates="decisions")
 
 
+class OrchestrationTask(Base):
+    """Tâche du chef d'orchestre : gardée en base pour survivre au redémarrage pendant la pause humaine."""
+    __tablename__ = "orchestration_tasks"
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    # waiting_for_human -> draft_ready | completed_without_answer | rejected_by_human
+    status: Mapped[str] = mapped_column(String(30), index=True)
+    state: Mapped[dict] = mapped_column(JSON, default=dict)  # résultats des agents avant la pause
+    waiting: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    report: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    decided_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class AuditLog(Base):
     __tablename__ = "audit_log"
     id: Mapped[int] = mapped_column(primary_key=True)

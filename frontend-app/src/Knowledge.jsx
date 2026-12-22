@@ -1,12 +1,11 @@
 import React, { useEffect, useState } from "react";
 import { api } from "./api.js";
-import { COUNTRIES, MOTIVES } from "./labels.js";
-
-const countryLabels = { ...COUNTRIES, US: "États-Unis", SCHENGEN: "Espace Schengen" };
+import { MOTIVES, ZONES } from "./labels.js";
+import { SentQuestions, useOrchestrations } from "./QuestionReview.jsx";
 
 const sourceDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
 
-export default function Knowledge({ suggestedCountry, embedded = false }) {
+export default function Knowledge({ suggestedCountry, embedded = false, canEscalate = false }) {
   const [countries, setCountries] = useState(null);
   const [pathways, setPathways] = useState({});
   const [pathway, setPathway] = useState("");
@@ -15,6 +14,8 @@ export default function Knowledge({ suggestedCountry, embedded = false }) {
   const [controlled, setControlled] = useState(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [sent, setSent] = useState(false);
+  const { tasks, error: tasksError, reload } = useOrchestrations(canEscalate);
 
   useEffect(() => {
     let active = true;
@@ -38,8 +39,24 @@ export default function Knowledge({ suggestedCountry, embedded = false }) {
     setBusy(true);
     setError("");
     setControlled(null);
+    setSent(false);
     try {
       setControlled(await api.askControlled(text, country, pathway));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // On renvoie la question affichée, pas le texte du champ (il a pu changer depuis).
+  async function escalate() {
+    setBusy(true);
+    setError("");
+    try {
+      await api.askConsultant(result.question, country, pathway);
+      setSent(true);
+      await reload();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -50,6 +67,7 @@ export default function Knowledge({ suggestedCountry, embedded = false }) {
   const result = controlled?.response;
   const verdict = controlled?.verdict;
   const blocked = verdict?.status === "blocked";
+  const uncertain = result && !(result.answered && verdict.status === "ok");
   const motives = (pathways[country] ?? []).filter(code => Object.hasOwn(MOTIVES, code));
 
   return (
@@ -65,7 +83,7 @@ export default function Knowledge({ suggestedCountry, embedded = false }) {
             setError("");
           }} required disabled={busy || !countries?.length}>
             <option value="">{countries ? "Choisir un pays ou une zone" : "Chargement des pays…"}</option>
-            {countries?.map(code => <option key={code} value={code}>{countryLabels[code] ?? code}</option>)}
+            {countries?.map(code => <option key={code} value={code}>{ZONES[code] ?? code}</option>)}
           </select>
         </label>
         {motives.length > 0 && <label>Motif (facultatif)
@@ -105,7 +123,12 @@ export default function Knowledge({ suggestedCountry, embedded = false }) {
             {source.retrieved_at && <small>Lue le {sourceDate.format(new Date(source.retrieved_at))}</small>}
           </li>)}</ol>
         </>}
+        {canEscalate && uncertain && (sent
+          ? <p className="hint" role="status">Question envoyée à un consultant. Sa réponse s’affichera ci-dessous.</p>
+          : <button type="button" disabled={busy} onClick={escalate}>Demander à un consultant</button>)}
       </article>}
+      {tasksError && <p className="error" role="alert">{tasksError}</p>}
+      <SentQuestions tasks={tasks} />
     </section>
   );
 }
