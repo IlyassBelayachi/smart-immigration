@@ -48,7 +48,7 @@ export default function App() {
           ? <AuthScreen space={space} onLogin={setUser} onBack={() => setSpace(null)} />
           : <Home onChoose={setSpace} />)}
         {user && !inLink && <>
-          {knowledgeOpen && <Knowledge />}
+          {knowledgeOpen && <Knowledge canEscalate={user.role === "candidate"} />}
           <div hidden={knowledgeOpen}>
             {user.role === "consultant" && <Consultant />}
             {user.role === "candidate" && <Candidate user={user} onUser={setUser} />}

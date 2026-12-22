@@ -17,13 +17,16 @@ dossier  ─► Vérificateur de critères ─┴─► PAUSE : validation humai
 ## Utilisation
 | Appel | Rôle |
 |---|---|
-| `POST /orchestrate` `{question?, country?, pathway?, dossier?}` | Lance la tâche. Réponse : `draft_ready`, `completed_without_answer` ou `waiting_for_human` (avec ce qu'il faut valider) |
-| `POST /orchestrate/{task_id}/resume` `{approved, note?}` | L'humain décide ; le graphe reprend et produit le rapport |
+| `POST /orchestrate` `{question?, country?, pathway?, dossier?}` (candidat connecté) | Lance la tâche. Réponse : `draft_ready`, `completed_without_answer` ou `waiting_for_human` (avec la raison de la pause) |
+| `GET /orchestrate` (connecté) | Le candidat voit ses tâches ; le consultant voit celles de tous, avec la réponse proposée à relire |
+| `POST /orchestrate/{task_id}/resume` `{approved, note}` (consultant connecté) | L'humain décide ; le graphe reprend et produit le rapport. Le message est obligatoire et lu par le candidat |
+
+Dans l'interface : le candidat pose une question ; si la réponse n'est pas sûre, le bouton **Demander à un consultant** l'envoie. Le consultant la traite dans **Questions à valider**, puis le candidat lit sa réponse sous **Mes questions envoyées**.
 
 Statuts finaux : `draft_ready`, `completed_without_answer`, `rejected_by_human`.
 
 ## Limites à annoncer
-- Les tâches sont gardées **en mémoire** : elles disparaissent au redémarrage du serveur (suffisant pour la démo, pas pour un vrai usage).
-- Les routes ne demandent pas encore de connexion : l'identifiant de tâche (aléatoire) est la seule protection. À brancher sur les comptes avant tout usage réel.
+- Les tâches sont enregistrées dans la base (table `orchestration_tasks`), questions des candidats comprises : prévoir une durée de conservation pour un vrai usage. Un redémarrage du serveur pendant la pause ne perd rien.
+- Tous les consultants voient toutes les questions (pas encore d'attribution).
 - Le Vérificateur ne couvre que le permis d'études canadien (les règles de Hicham).
-- Pas encore branché à l'interface.
+- L'envoi d'un dossier passe par l'API seulement ; l'interface n'envoie que des questions. Le Lecteur de documents n'est pas encore branché.

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
+import { QuestionsToReview, useOrchestrations } from "./QuestionReview.jsx";
 import StatusTrack from "./StatusTrack.jsx";
 import { useEnter } from "./usePanelMotion.js";
 
@@ -10,6 +11,8 @@ const FILTERS = [["awaiting_review", "À examiner"], ["needs_info", "Complément
 export default function Consultant() {
   const root = useRef(null);
   const [filter, setFilter] = useState("awaiting_review");
+  const [view, setView] = useState("requests");
+  const { tasks, error: tasksError, reload } = useOrchestrations();
   const [items, setItems] = useState([]);
   const [error, setError] = useState("");
   const [reasons, setReasons] = useState({});
@@ -30,12 +33,21 @@ export default function Consultant() {
   };
 
   const count = (k) => (k === "all" ? items.length : items.filter((r) => r.status === k).length);
+  const waiting = tasks.filter((t) => t.status === "waiting_for_human");
   const shown = items.filter((r) => filter === "all" || r.status === filter);
 
   return (
     <div ref={root} className="consultant">
       <h1>Demandes d'immigration</h1>
       <p className="muted">Les comptes sont vérifiés automatiquement. Ici, vous examinez les demandes et vous décidez.</p>
+      <nav className="subnav" role="tablist">
+        {[["requests", "Demandes"], ["questions", `Questions à valider${waiting.length ? ` (${waiting.length})` : ""}`]].map(([k, v]) => (
+          <button key={k} role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => { setView(k); reload(); }}>{v}</button>
+        ))}
+      </nav>
+      {tasksError && <p className="error" role="alert">{tasksError}</p>}
+      {view === "questions" && <QuestionsToReview tasks={waiting} onDecided={reload} />}
+      <div hidden={view !== "requests"}>
       <div className="counts" role="tablist">
         {FILTERS.map(([k, v]) => (
           <button key={k} role="tab" aria-selected={filter === k} className={"count-card" + (filter === k ? " on" : "")} onClick={() => setFilter(k)}>
@@ -94,6 +106,7 @@ export default function Consultant() {
           );
         })}
       </section>
+      </div>
     </div>
   );
 }

@@ -8,25 +8,32 @@ Regles du projet :
 - chaque agent rend un `AgentResult` (contrat commun) ; une reponse bloquee par le Controleur n'est jamais montree ;
 - tout ce qui est incertain (abstention, doute, verdict a confirmer) OU tout dossier arrete le graphe : un humain valide ;
 - le rapport est un BROUILLON : rien n'est soumis, la decision revient toujours a un consultant ;
-- les taches sont gardees en memoire (perdues au redemarrage du serveur) : acceptable pour la demo.
+- les taches sont gardees en base : un redemarrage du serveur pendant la pause ne perd rien ;
+- un candidat connecte lance une tache et ne voit que les siennes ; seul un consultant connecte decide.
 """
 from __future__ import annotations
 
 import uuid
+from datetime import timezone
 from typing import Any, TypedDict
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, Depends, HTTPException
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, interrupt
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select, update
+from sqlalchemy.orm import Session
 
+from .accounts.common import audit, current_user, require
+from .accounts.db import get_session
+from .accounts.models import OrchestrationTask, User, now
 from .dossier.agents import check_dossier
 from .dossier.routes import DossierRequest
 from .knowledge.controller import review
 from .knowledge.qa import answer
 from .knowledge.routes import get_index
-from .schemas import AgentResult
+from .schemas import AgentResult, AskResponse
 
 
 class State(TypedDict, total=False):
@@ -65,8 +72,6 @@ def control(state: State) -> dict:
     """Agent Controleur : relit la reponse du Chercheur avant qu'elle soit montree."""
     if not state.get("response") or not state["response"]["answered"]:
         return {}
-    from .schemas import AskResponse
-
     verdict = review(AskResponse.model_validate(state["response"]), state.get("country"))
     status = {"ok": "ok", "review": "needs_human", "blocked": "error"}[verdict.status]
     result = AgentResult(task_id=state["task_id"], agent="knowledge.controller", status=status,
@@ -138,46 +143,72 @@ def build_graph():
     return g.compile(checkpointer=InMemorySaver())
 
 
-_graph = None
+# ---------------------------------------------------------------- execution et enregistrement
+def _outcome_fields(out: dict) -> dict:
+    if out.get("__interrupt__"):
+        return {"status": "waiting_for_human", "waiting": out["__interrupt__"][0].value, "report": None}
+    return {"status": out["report"]["status"], "waiting": None, "report": out["report"]}
 
 
-def get_graph():
-    global _graph
-    if _graph is None:
-        _graph = build_graph()
-    return _graph
+def start(db: Session, user_id: int, question: str | None = None, country: str | None = None,
+          pathway: str | None = None, dossier: dict | None = None) -> OrchestrationTask:
+    if not question and not dossier:
+        raise ValueError("Fournir une question ou un dossier.")
+    task_id = uuid.uuid4().hex
+    state: State = {"task_id": task_id, "question": question, "country": country, "pathway": pathway,
+                    "dossier": dossier, "results": []}
+    out = build_graph().invoke(state, {"configurable": {"thread_id": task_id}})
+    saved = {key: value for key, value in out.items() if key != "__interrupt__"}
+    task = OrchestrationTask(id=task_id, user_id=user_id, state=saved, **_outcome_fields(out))
+    db.add(task)
+    db.flush()
+    return task
+
+
+def resume(db: Session, task_id: str, consultant_id: int, approved: bool, note: str = "") -> OrchestrationTask:
+    """Reprend une tache en pause a partir de ce qui est enregistre en base (sans relancer les agents)."""
+    task = db.get(OrchestrationTask, task_id)
+    if task is None:
+        raise KeyError(task_id)
+    graph, config = build_graph(), {"configurable": {"thread_id": task_id}}
+    graph.update_state(config, task.state, as_node="check_criteria")  # on se replace juste avant la pause
+    graph.invoke(None, config)
+    fields = _outcome_fields(graph.invoke(Command(resume={"approved": approved, "note": note}), config))
+    # Mise a jour conditionnelle : si deux consultants repondent en meme temps, un seul est pris en compte.
+    changed = db.execute(update(OrchestrationTask).where(
+        OrchestrationTask.id == task_id, OrchestrationTask.status == "waiting_for_human"
+    ).values(decided_by=consultant_id, decided_at=now(), **fields)).rowcount
+    if not changed:
+        raise RuntimeError("deja traitee")
+    db.refresh(task)
+    return task
 
 
 # ---------------------------------------------------------------- API
 class Outcome(BaseModel):
     task_id: str
     status: str  # waiting_for_human | draft_ready | completed_without_answer | rejected_by_human
+    question: str | None = None
+    country: str | None = None
+    pathway: str | None = None
+    created_at: str
     waiting: dict | None = Field(default=None, description="Ce que l'humain doit valider (si en pause)")
+    proposal: dict | None = Field(default=None, description="Consultant seulement : ce que les agents proposent")
     report: dict | None = None
 
 
-def _outcome(task_id: str, out: dict) -> Outcome:
-    if out.get("__interrupt__"):
-        return Outcome(task_id=task_id, status="waiting_for_human", waiting=out["__interrupt__"][0].value)
-    return Outcome(task_id=task_id, status=out["report"]["status"], report=out["report"])
+def _proposal(state: dict) -> dict:
+    """Ce que le consultant relit avant de decider. Une reponse bloquee reste masquee, meme pour lui."""
+    draft = finalize({**state, "human": None})["report"]
+    return {key: draft[key] for key in ("answer", "sources", "dossier")}
 
 
-def start(question: str | None = None, country: str | None = None, pathway: str | None = None,
-          dossier: dict | None = None) -> Outcome:
-    if not question and not dossier:
-        raise ValueError("Fournir une question ou un dossier.")
-    task_id = uuid.uuid4().hex
-    out = get_graph().invoke({"task_id": task_id, "question": question, "country": country, "pathway": pathway,
-                              "dossier": dossier, "results": []}, {"configurable": {"thread_id": task_id}})
-    return _outcome(task_id, out)
-
-
-def resume(task_id: str, approved: bool, note: str = "") -> Outcome:
-    config = {"configurable": {"thread_id": task_id}}
-    snapshot = get_graph().get_state(config)
-    if not snapshot.values or "human_gate" not in snapshot.next:
-        raise KeyError(task_id)
-    return _outcome(task_id, get_graph().invoke(Command(resume={"approved": approved, "note": note}), config))
+def _view(task: OrchestrationTask, viewer: User) -> Outcome:
+    to_review = viewer.role == "consultant" and task.status == "waiting_for_human"
+    created = task.created_at if task.created_at.tzinfo else task.created_at.replace(tzinfo=timezone.utc)  # SQLite perd le fuseau
+    return Outcome(task_id=task.id, status=task.status, created_at=created.isoformat(),
+                   **{key: task.state.get(key) for key in ("question", "country", "pathway")},
+                   waiting=task.waiting, report=task.report, proposal=_proposal(task.state) if to_review else None)
 
 
 class StartBody(BaseModel):
@@ -189,23 +220,50 @@ class StartBody(BaseModel):
 
 class ResumeBody(BaseModel):
     approved: bool
-    note: str = Field(default="", max_length=500)
+    note: str = Field(max_length=500, description="Message du consultant, lu par le candidat")
+
+    @field_validator("note")
+    @classmethod
+    def check_note(cls, value: str) -> str:
+        if len(value.strip()) < 3:
+            raise ValueError("Écrivez un message pour le candidat (3 caractères minimum).")
+        return value.strip()
 
 
 router = APIRouter(tags=["orchestrateur"])
 
 
 @router.post("/orchestrate", response_model=Outcome)
-def orchestrate(body: StartBody) -> Outcome:
+def orchestrate(body: StartBody, user: User = Depends(require("candidate")), db: Session = Depends(get_session)) -> Outcome:
+    dossier = body.dossier.model_dump(mode="json") if body.dossier else None
     try:
-        return start(body.question, body.country, body.pathway, body.dossier.model_dump(mode="json") if body.dossier else None)
+        task = start(db, user.id, body.question, body.country, body.pathway, dossier)
     except ValueError as err:
         raise HTTPException(422, str(err)) from err
+    audit(db, user.id, "orchestration_started", task.id)
+    return _view(task, user)
+
+
+@router.get("/orchestrate", response_model=list[Outcome])
+def orchestrate_list(status: str | None = None, user: User = Depends(current_user),
+                     db: Session = Depends(get_session)) -> list[Outcome]:
+    """Le candidat voit ses taches ; le consultant voit celles de tous les candidats."""
+    query = select(OrchestrationTask).order_by(OrchestrationTask.created_at.desc())
+    if user.role != "consultant":
+        query = query.where(OrchestrationTask.user_id == user.id)
+    if status:
+        query = query.where(OrchestrationTask.status == status)
+    return [_view(task, user) for task in db.scalars(query)]
 
 
 @router.post("/orchestrate/{task_id}/resume", response_model=Outcome)
-def orchestrate_resume(task_id: str, body: ResumeBody) -> Outcome:
+def orchestrate_resume(task_id: str, body: ResumeBody, user: User = Depends(require("consultant")),
+                       db: Session = Depends(get_session)) -> Outcome:
     try:
-        return resume(task_id, body.approved, body.note)
+        task = resume(db, task_id, user.id, body.approved, body.note)
     except KeyError as err:
-        raise HTTPException(404, "Tache inconnue ou deja terminee.") from err
+        raise HTTPException(404, "Tâche inconnue.") from err
+    except RuntimeError as err:
+        raise HTTPException(409, "Cette tâche a déjà été traitée.") from err
+    audit(db, user.id, "orchestration_decided", f"{task.id}:{'approved' if body.approved else 'rejected'}")
+    return _view(task, user)
