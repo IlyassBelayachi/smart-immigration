@@ -3,7 +3,7 @@ import importlib.util
 from pathlib import Path
 
 import pytest
-from sqlalchemy import select
+from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
 from smart_immigration.accounts import db as dbm
@@ -98,3 +98,10 @@ def test_random_password_is_printed_and_works(run, client, monkeypatch, capsys):
     assert run() == 0
     line = next(x for x in capsys.readouterr().out.splitlines() if x.startswith("Mot de passe"))
     assert login(client, demo.DEMO_EMAIL, line.split(":", 1)[1].strip()).status_code == 200
+
+
+def test_old_database_gives_clear_message(run, capsys):
+    with dbm._engine.begin() as c:
+        c.execute(text("ALTER TABLE users DROP COLUMN email_verified"))
+    assert run() == 1
+    assert "ancienne version" in capsys.readouterr().err

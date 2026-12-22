@@ -12,6 +12,7 @@ import sys
 from pathlib import Path
 
 from sqlalchemy import select
+from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
@@ -60,12 +61,17 @@ def main() -> int:
         print('Refusé : ce script est réservé à la démo. Dans PowerShell : $env:DEMO_MODE = "1"', file=sys.stderr)
         return 1
     password = os.environ.get("DEMO_PASSWORD") or secrets.token_urlsafe(12)
-    engine = dbm.configure()
     try:
+        engine = dbm.configure()
         with Session(engine) as db, db.begin():
             _, created = create_demo_candidate(db, password)
     except ValueError as error:
         print(f"Refusé : {error}", file=sys.stderr)
+        return 1
+    except DBAPIError as error:  # create_all n'ajoute pas les colonnes manquantes à une ancienne base
+        print(f"Refusé : base injoignable ou créée par une ancienne version du projet ({error.orig}).\n"
+              "Pour une base SQLite locale : arrêtez le serveur, renommez data/private/app.sqlite3, puis relancez.",
+              file=sys.stderr)
         return 1
     print("Compte de démonstration", "créé." if created else "déjà présent : mot de passe remis à neuf.")
     print("Base         :", engine.url.render_as_string(hide_password=True))
