@@ -30,7 +30,7 @@ function Answer({ content }) {
 export function SentQuestions({ tasks }) {
   if (!tasks.length) return null;
   return (
-    <>
+    <section style={{ marginTop: "2rem" }}>
       <h2>Mes questions envoyées</h2>
       {tasks.map(task => (
         <article key={task.task_id} className="req">
@@ -39,7 +39,7 @@ export function SentQuestions({ tasks }) {
           {task.report?.human?.note && <p className="decision"><strong>Consultant :</strong> {task.report.human.note}</p>}
         </article>
       ))}
-    </>
+    </section>
   );
 }
 

@@ -14,6 +14,7 @@ Regles du projet :
 from __future__ import annotations
 
 import uuid
+from datetime import timezone
 from typing import Any, TypedDict
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -204,7 +205,8 @@ def _proposal(state: dict) -> dict:
 
 def _view(task: OrchestrationTask, viewer: User) -> Outcome:
     to_review = viewer.role == "consultant" and task.status == "waiting_for_human"
-    return Outcome(task_id=task.id, status=task.status, created_at=task.created_at.isoformat(),
+    created = task.created_at if task.created_at.tzinfo else task.created_at.replace(tzinfo=timezone.utc)  # SQLite perd le fuseau
+    return Outcome(task_id=task.id, status=task.status, created_at=created.isoformat(),
                    **{key: task.state.get(key) for key in ("question", "country", "pathway")},
                    waiting=task.waiting, report=task.report, proposal=_proposal(task.state) if to_review else None)
 

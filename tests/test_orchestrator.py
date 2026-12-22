@@ -163,6 +163,7 @@ def test_api_flow(clients, db):
     assert clients["cons"].post("/orchestrate/inconnue/resume", json={"approved": True, "note": "vu avec soin"}).status_code == 404
     assert clients["cand"].post("/orchestrate", json={}).status_code == 422
     [mine] = clients["cand"].get("/orchestrate").json()
+    assert mine["created_at"].endswith("+00:00")  # sinon le navigateur affiche une heure fausse
     assert mine["report"]["human"]["note"] == "Consultez l'ambassade du Japon."
     assert len(db.scalars(select(OrchestrationTask)).all()) == 1
     actions = db.scalars(select(AuditLog.action)).all()
