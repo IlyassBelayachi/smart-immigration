@@ -1,0 +1,19 @@
+# Espace Schengen, court séjour : mêmes règles dans les 29 pays. Page datée du 2026-11-18, lue le 2026-12-23.
+# Le Maroc figure à l'annexe I (visa obligatoire) du règlement (UE) 2018/1806, version du 2025-12-30.
+sources:
+  commission: https://home-affairs.ec.europa.eu/policies/schengen/schengen-visas/applying-schengen-visa_en
+  regulation: https://eur-lex.europa.eu/legal-content/EN/TXT/?uri=CELEX:02018R1806-20251230
+pathways:
+  - id: SCHENGEN-VISIT
+    title: Visa Schengen de court séjour
+    motive: visit
+    destinations: [AT, BE, BG, CH, CZ, DE, DK, EE, ES, FI, FR, GR, HR, HU, IS, IT, LI, LT, LU, LV, MT, NL, "NO", PL, PT, RO, SE, SI, SK]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: SC-VI-01, type: max_stay, field: stay_end, reference: departure, days: 90, title: "Séjour de 90 jours au plus", note: "Les séjours des 180 derniers jours comptent aussi : faites-les vérifier.", sources: [commission, regulation]}
+      - {id: SC-VI-02, type: window, field: application_date, reference: departure, min_days: 15, max_months: 6, title: "Dépôt entre 6 mois et 15 jours avant le départ", sources: [commission]}
+      - {id: SC-VI-03, type: valid_after, field: passport_expiry, reference: stay_end, months: 3, title: "Passeport valide 3 mois après le séjour", sources: [commission]}
+      - {id: SC-VI-04, type: flag, field: travel_insurance, title: "Assurance médicale de voyage", sources: [commission]}
+      - {id: SC-VI-05, type: flag, field: funding_proof, title: "Preuve de moyens financiers", note: "Cette page ne fixe pas de montant ; le consulat du pays précise ses exigences.", sources: [commission]}
+      - {id: SC-VI-06, type: flag, field: accommodation_proof, title: "Justificatif d’hébergement", sources: [commission]}
+      - {id: SC-VI-07, type: flag, field: return_proof, title: "Intention de repartir après le séjour", sources: [commission]}

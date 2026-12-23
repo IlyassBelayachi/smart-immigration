@@ -11,6 +11,7 @@ from pydantic import BaseModel, Field, ValidationError, field_validator
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from ..knowledge.pathways import form_pathways
 from . import security
 from .common import (DUMMY_HASH, audit, clean_cin, clean_passport, current_user, email_confirmation_required,  # noqa: F401
                      public, require, start_session)
@@ -19,7 +20,7 @@ from .models import Decision, ImmigrationRequest, RequestDocument, RequestPdf, U
 from .orientation import interview
 from .profile import (MAX_DOCUMENTS, clean_values, copy_documents, file_response, merge_into_profile,
                       router as profile_router, serialize_document)
-from .recommend import COMMON, BY_MOTIVE, recommend, suggest
+from .recommend import COMMON, BY_MOTIVE, clean_criteria, recommend, suggest
 from .recovery import router as recovery_router
 from .required import REQUIRED, missing_required
 from .signup import get_identity_agent, router as signup_router  # noqa: F401  (get_identity_agent réexporté pour les tests)
@@ -125,7 +126,7 @@ def update_profile(body: ProfileBody, user: User = Depends(current_user), db: Se
 # ---------- Demandes d'immigration (candidat) ----------
 @router.get("/requests/form-options")
 def request_form_options(user: User = Depends(require("candidate"))):
-    return {"common": COMMON, "by_motive": BY_MOTIVE, "required": REQUIRED}
+    return {"common": COMMON, "by_motive": BY_MOTIVE, "required": REQUIRED, "pathways": form_pathways()}
 
 
 class OrientationBody(BaseModel):
@@ -237,6 +238,8 @@ def save_request(body: RequestBody, user: User, db: Session, original_pdf: Reque
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
     try:
+        if "criteria" in body.profile:
+            body.profile["criteria"] = clean_criteria(body.motive, body.destination, body.profile)
         rec = recommend(body.motive, body.destination, body.profile)
     except ValueError as error:
         raise HTTPException(422, f"Profil invalide : {error}") from error

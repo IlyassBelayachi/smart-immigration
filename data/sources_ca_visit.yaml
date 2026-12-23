@@ -1,0 +1,16 @@
+# Canada, visa de visiteur. Pages lues le 2026-12-23.
+country: CA
+pathway: visit
+language: en
+seed_only: true  # passages rédigés à la main (voir data/seed/seed_chunks.jsonl), pas d'ingestion automatique
+sources:
+  - source_id: ircc-visitor-eligibility
+    title: "Visitor visa: Who can apply"
+    url: https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eligibility.html
+    page_modified: "2026-08-28"
+    verified: true
+  - source_id: ircc-visitor-apply
+    title: "Visitor visa: How to apply"
+    url: https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/apply-visitor-visa.html
+    page_modified: "2026-12-22"
+    verified: true

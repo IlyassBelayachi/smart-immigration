@@ -6,6 +6,7 @@ import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
 import Orientation from "./Orientation.jsx";
 import Knowledge from "./Knowledge.jsx";
+import PathwayCriteria, { criteriaPayload, criteriaRecap, findPathway } from "./PathwayCriteria.jsx";
 import Profile from "./Profile.jsx";
 import StatusTrack from "./StatusTrack.jsx";
 import { useEnter, usePanelMotion } from "./usePanelMotion.js";
@@ -68,6 +69,7 @@ export default function Candidate({ user, onUser }) {
   const [busy, setBusy] = useState(false);
   const [formOptions, setFormOptions] = useState(null);
   const [details, setDetails] = useState({});
+  const [criteria, setCriteria] = useState({}); // réponses aux critères du parcours pays × motif
   const [step, setStep] = useState(0);
   const [interview, setInterview] = useState(null);
   const [orientation, setOrientation] = useState(null);
@@ -137,6 +139,7 @@ export default function Candidate({ user, onUser }) {
         if (f.application_date) p.application_date = f.application_date;
         if (f.transport_cost_cad !== "") p.transport_cost_cad = Number(f.transport_cost_cad);
       }
+      if (pathway) p.criteria = criteriaPayload(pathway, criteria, stayEnd);
       const body = { motive: f.motive, destination: f.destination, profile: p,
         profile_document_ids: attached.map(item => item.id), save_to_profile: keepAnswers && newAnswers.length > 0 };
       if (f.passport) body.passport = f.passport;
@@ -144,6 +147,7 @@ export default function Candidate({ user, onUser }) {
       setDocument(null);
       setOriginalPdf(null);
       setDetails(prefilled.current);
+      setCriteria({});
       setExcluded([]);
       setKeepAnswers(false);
       setOrientation(null);
@@ -165,6 +169,8 @@ export default function Candidate({ user, onUser }) {
     ? Object.keys(motiveFields).flatMap(key => key === "itinerary" ? ["visit_dates", key] : [key])
     : stages[step][1];
   const ca = f.motive === "study" && f.destination === "CA";
+  const pathway = findPathway(formOptions?.pathways, f.motive, f.destination);
+  const stayEnd = (details[f.motive === "visit" ? "visit_dates" : "study_dates"] ?? "").split(" / ")[1];
   const attached = (saved?.documents ?? []).filter(item => !excluded.includes(item.id));
   const newAnswers = recapDetails.filter(([key, , value]) => saved?.fields[key] && value !== saved.values[key]);
   const fromProfile = stepFields.filter(key => fields[key] && saved?.values[key] && details[key] === saved.values[key]);
@@ -314,6 +320,11 @@ export default function Candidate({ user, onUser }) {
               </div>
               </fieldset>
             )}
+            {step === 2 && pathway && <PathwayCriteria pathway={pathway} answers={criteria}
+              onChange={(key, value) => setCriteria(current => ({ ...current, [key]: value }))} />}
+            {step === 2 && !pathway && !ca && f.destination !== "ZZ" && <p className="hint">
+              Aucun critère automatique pour ce parcours. Votre demande peut être envoyée, le consultant vérifiera les règles officielles.
+            </p>}
             {step === 3 && ca && (
               <fieldset className="application-section">
                 <legend>Budget du permis d’études</legend>
@@ -331,6 +342,7 @@ export default function Candidate({ user, onUser }) {
                 <div><dt>Motif et destination</dt><dd>{MOTIVES[f.motive]} · {COUNTRIES[f.destination]}</dd></div>
                 {f.project_description && <div><dt>Votre projet</dt><dd>{f.project_description}</dd></div>}
                 {recapDetails.map(([key, label, value]) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
+                {pathway && criteriaRecap(pathway, criteria).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
                 {ca && [
                   ["Niveau d’études", LEVELS[f.level_of_study]],
                   ["Lettre d’acceptation", f.has_letter_of_acceptance && (tri(f.has_letter_of_acceptance) ? "Oui" : "Non")],

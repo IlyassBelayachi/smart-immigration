@@ -1,0 +1,23 @@
+# Espagne. Document du consulat d'Espagne à Casablanca lu le 2026-12-23. Il cite des montants de 2024 :
+# le montant IPREM en vigueur n'a pas été trouvé sur une page officielle, il n'est donc PAS codé (abstention).
+sources:
+  casablanca: https://www.exteriores.gob.es/Consulados/casablanca/es/Consulado/PublishingImages/Paginas/Visados/REQUISITOS%20VISADO%20ESTUDIOS.pdf
+pathways:
+  - id: ES-STUDY
+    title: Visa d’études de plus de 90 jours (Espagne)
+    motive: study
+    destinations: [ES]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: ES-ST-01, type: flag, field: has_admission, title: "Admission à temps plein dans un centre reconnu", sources: [casablanca]}
+      - {id: ES-ST-02, type: flag, field: tuition_paid, title: "Paiement de l’inscription", note: "Sans ce paiement, le visa n’est pas remis.", sources: [casablanca]}
+      - {id: ES-ST-03, type: valid_after, field: passport_expiry, reference: stay_end, months: 0, title: "Passeport valide pendant toutes les études", sources: [casablanca]}
+      - id: ES-ST-04
+        type: manual
+        title: Ressources mensuelles suffisantes
+        note: "Il faut 100 % de l’IPREM par mois, en plus du coût des études. Le document du consulat donne le montant de 2024 : faites confirmer le montant en vigueur."
+        sources: [casablanca]
+      - {id: ES-ST-05, type: flag, field: es_insurance, title: "Assurance santé et rapatriement", note: "L’assureur doit être autorisé en Espagne.", sources: [casablanca]}
+      - {id: ES-ST-06, type: flag, field: accommodation_proof, title: "Justificatif d’hébergement", sources: [casablanca]}
+      - {id: ES-ST-07, type: flag, field: es_medical, title: "Certificat médical récent", note: "Il doit venir d’un médecin de la liste du consulat.", sources: [casablanca]}
+      - {id: ES-ST-08, type: flag, field: es_criminal_record, applies_if: {field: study_over_180_days, in: [true]}, title: "Casier judiciaire (séjour de plus de 180 jours)", note: "Demandé aux plus de 16 ans pour les pays habités depuis cinq ans.", sources: [casablanca]}

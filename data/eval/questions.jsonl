@@ -42,3 +42,9 @@
 {"q": "How much is the SEVIS fee for an F-1 student?", "country": "DE", "expect": null, "filtered_only": true}
 {"q": "What is the Blue Card salary threshold in Germany?", "country": "ES", "expect": null, "filtered_only": true}
 {"q": "What is the VLS-TS student visa?", "country": "IT", "expect": null, "filtered_only": true}
+{"q": "Which form do I need for a Chinese X1 student visa?", "country": "CN", "expect": "cn-embassy-morocco"}
+{"q": "What documents does the Chinese tourist visa L require?", "country": "CN", "expect": "cn-embassy-morocco"}
+{"q": "How much money per month does a student from Morocco need for a French student visa?", "country": "FR", "expect": "fr-campusfrance-maroc-pieces"}
+{"q": "Is a letter of invitation needed for a U.S. visitor visa?", "country": "US", "expect": "us-ds-visitor-visa"}
+{"q": "What ties does a Canadian visitor visa applicant need?", "country": "CA", "expect": "ircc-visitor-eligibility"}
+{"q": "What is the JW201 form for studies in China?", "country": "CA", "expect": null, "filtered_only": true}

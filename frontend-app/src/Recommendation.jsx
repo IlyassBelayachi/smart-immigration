@@ -1,6 +1,8 @@
 import React from "react";
 import { COUNTRIES, VERDICT } from "./labels.js";
 
+const ruleDate = version => version.split("-").reverse().join("/");
+
 export default function Recommendation({ rec }) {
   if (!rec || !rec.summary) return null;
   return (
@@ -16,7 +18,7 @@ export default function Recommendation({ rec }) {
       </section>}
       {rec.results?.length > 0 && (
         <>
-        <p className="hint">{rec.results.length} critères vérifiés · {rec.counts?.UNKNOWN ?? 0} à préciser · {rec.counts?.DOES_NOT_MEET ?? 0} non remplis</p>
+        <p className="hint">{rec.results.length} critères vérifiés · {rec.counts?.UNKNOWN ?? 0} à préciser · {rec.counts?.DOES_NOT_MEET ?? 0} non remplis{rec.rule_version && ` · règles du ${ruleDate(rec.rule_version)}`}</p>
         <ul>
           {rec.results.map((r) => (
             <li key={r.rule_id} className={"v-" + r.verdict}>

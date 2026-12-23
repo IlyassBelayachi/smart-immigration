@@ -1,0 +1,42 @@
+# Allemagne. Pages lues le 2026-12-23. Les montants sont ceux de 2026 : à relire dès janvier 2027 (valid_until).
+sources:
+  studying: https://www.make-it-in-germany.com/en/visa-recognition/visa-types/studying
+  blue_card: https://www.make-it-in-germany.com/en/visa-recognition/visa-types/eu-blue-card
+pathways:
+  - id: DE-STUDY
+    title: Visa d’études (Allemagne)
+    motive: study
+    destinations: [DE]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: DE-ST-01, type: flag, field: has_admission, title: "Admission dans un établissement reconnu par l’État", note: "Sans admission, il existe un visa distinct pour chercher une place.", sources: [studying]}
+      - id: DE-ST-02
+        type: minimum
+        field: de_blocked_funds
+        minimum: 11904
+        alternative: de_other_funding
+        valid_until: "2026-12-31"
+        title: Moyens de subsistance
+        sources: [studying]
+      - {id: DE-ST-03, type: flag, field: language_proof, title: "Niveau de langue demandé par le programme", note: "Certains programmes demandent en général le niveau B2.", sources: [studying]}
+  - id: DE-SKILLED
+    title: Carte bleue européenne (Allemagne)
+    motive: skilled_work
+    destinations: [DE]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: DE-BC-01, type: flag, field: de_job_offer, title: "Offre d’emploi précise en Allemagne", sources: [blue_card]}
+      - {id: DE-BC-02, type: flag, field: de_contract_6_months, title: "Emploi d’au moins six mois", sources: [blue_card]}
+      - {id: DE-BC-03, type: flag, field: de_degree, applies_if: {field: de_blue_card_case, in: [standard, shortage, recent_graduate]}, title: "Diplôme supérieur comparable", note: "Une formation supérieure d’au moins trois ans peut aussi convenir.", sources: [blue_card]}
+      - {id: DE-BC-04, type: flag, field: de_job_matches, applies_if: {field: de_blue_card_case, in: [standard, shortage, recent_graduate]}, title: "Poste en rapport avec le diplôme", sources: [blue_card]}
+      - {id: DE-BC-05, type: flag, field: de_it_experience, applies_if: {field: de_blue_card_case, in: [it_without_degree]}, title: "Trois ans d’expérience en informatique", sources: [blue_card]}
+      - id: DE-BC-06
+        type: minimum
+        field: de_salary
+        minimum: {standard: 50700, shortage: 45934.20, recent_graduate: 45934.20, it_without_degree: 45934.20}
+        minimum_by: de_blue_card_case
+        per: brut par an
+        valid_until: "2026-12-31"
+        title: Salaire minimum
+        note: Le seuil réduit demande aussi l’accord de l’Agence fédérale pour l’emploi.
+        sources: [blue_card]

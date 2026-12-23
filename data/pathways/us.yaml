@@ -1,0 +1,28 @@
+# États-Unis. Pages lues le 2026-12-23 (pages sans date de mise à jour).
+sources:
+  student: https://travel.state.gov/content/travel/en/us-visas/study/student-visa.html
+  visitor: https://travel.state.gov/content/travel/en/us-visas/tourism-visit/visitor.html
+pathways:
+  - id: US-STUDY
+    title: Visa étudiant F ou M (États-Unis)
+    motive: study
+    destinations: [US]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: US-ST-01, type: flag, field: us_i20, title: "Formulaire I-20 d’une école agréée SEVP", note: "Le I-20 est à signer et à présenter à l’entretien.", sources: [student]}
+      - {id: US-ST-02, type: flag, field: us_sevis_paid, title: "Frais SEVIS I-901 payés", sources: [student]}
+      - {id: US-ST-03, type: flag, field: us_ds160, title: "Formulaire DS-160 rempli en ligne", sources: [student]}
+      - {id: US-ST-04, type: valid_after, field: passport_expiry, reference: stay_end, months: 6, title: "Passeport valide 6 mois après le séjour", sources: [student]}
+      - {id: US-ST-05, type: flag, field: funding_proof, title: "Preuve de financement des études et du séjour", note: "L’agent consulaire peut la demander ; la page ne fixe pas de montant.", sources: [student]}
+      - {id: US-ST-06, type: flag, field: return_proof, title: "Intention de quitter le pays après les études", note: "L’agent consulaire peut demander une preuve.", sources: [student]}
+  - id: US-VISIT
+    title: Visa de visite B-1/B-2 (États-Unis)
+    motive: visit
+    destinations: [US]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: US-VI-01, type: flag, field: us_visit_only, title: "Activité permise avec un visa de visite", note: "Les études diplômantes et l’emploi demandent un autre visa.", sources: [visitor]}
+      - {id: US-VI-02, type: flag, field: us_ds160, title: "Formulaire DS-160 rempli en ligne", sources: [visitor]}
+      - {id: US-VI-03, type: valid_after, field: passport_expiry, reference: stay_end, months: 6, title: "Passeport valide 6 mois après le séjour", sources: [visitor]}
+      - {id: US-VI-04, type: flag, field: funding_proof, title: "Capacité à payer le voyage", note: "L’agent consulaire peut demander une preuve ; la page ne fixe pas de montant.", sources: [visitor]}
+      - {id: US-VI-05, type: flag, field: return_proof, title: "Attaches au pays et intention de repartir", note: "Une lettre d’invitation n’est pas nécessaire et ne compte pas dans la décision.", sources: [visitor]}

@@ -36,7 +36,7 @@ def hybrid(tmp_path=None, embed=None):
 
 def test_country_filter_only_returns_that_country():
     idx = LexicalIndex(load_chunks())
-    for country in ("CA", "US", "SCHENGEN", "FR"):
+    for country in ("CA", "US", "CN", "SCHENGEN", "FR"):
         hits = idx.search("visa fee application documents", k=5, country=country)
         assert hits and {h.chunk.country for h in hits} == {country}
 
@@ -93,8 +93,9 @@ def test_rrf_lets_the_meaning_match_into_the_results():
             return sims
 
     query = "Who can apply for a Canadian study permit?"
-    assert "ircc-sp-eligibility" not in [h.chunk.source_id for h in lex.search(query, k=3)]
-    fused = HybridIndex(lex, Stub()).search(query, k=3)
+    scope = {"country": "CA", "pathway": "study_permit"}  # le Canada a aussi des passages sur le visa de visiteur
+    assert "ircc-sp-eligibility" not in [h.chunk.source_id for h in lex.search(query, k=3, **scope)]
+    fused = HybridIndex(lex, Stub()).search(query, k=3, **scope)
     assert "ircc-sp-eligibility" in [h.chunk.source_id for h in fused]
 
 

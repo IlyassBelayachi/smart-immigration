@@ -1,0 +1,15 @@
+# États-Unis hors études. Pages lues le 2026-12-23.
+country: US
+pathway: mixed
+language: en
+seed_only: true  # passages rédigés à la main (voir data/seed/seed_chunks.jsonl), pas d'ingestion automatique
+sources:
+  - source_id: us-ds-visitor-visa
+    title: "Visitor Visa (U.S. Department of State)"
+    url: https://travel.state.gov/content/travel/en/us-visas/tourism-visit/visitor.html
+    verified: true
+  - source_id: us-ds-immigrant-pause
+    title: "Immigrant Visa Processing Updates (U.S. Department of State)"
+    url: https://travel.state.gov/en/newsroom/visas/2026/immigrant-visa-processing-updates-for-nationalities-at-high-risk-of-public-benefits-usage.html
+    page_modified: "2026-08-28"
+    verified: true
