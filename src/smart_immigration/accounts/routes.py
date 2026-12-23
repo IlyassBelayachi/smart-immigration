@@ -5,7 +5,6 @@ import hmac
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Literal
-from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
 from pydantic import BaseModel, Field, ValidationError, field_validator
@@ -16,15 +15,19 @@ from . import security
 from .common import (DUMMY_HASH, audit, clean_cin, clean_passport, current_user, email_confirmation_required,  # noqa: F401
                      public, require, start_session)
 from .db import get_session
-from .models import Decision, ImmigrationRequest, RequestPdf, User
+from .models import Decision, ImmigrationRequest, RequestDocument, RequestPdf, User
 from .orientation import interview
+from .profile import (MAX_DOCUMENTS, clean_values, copy_documents, file_response, merge_into_profile,
+                      router as profile_router, serialize_document)
 from .recommend import COMMON, BY_MOTIVE, recommend, suggest
 from .recovery import router as recovery_router
+from .required import REQUIRED, missing_required
 from .signup import get_identity_agent, router as signup_router  # noqa: F401  (get_identity_agent réexporté pour les tests)
 
 router = APIRouter(tags=["accounts"])
 router.include_router(signup_router)
 router.include_router(recovery_router)
+router.include_router(profile_router)
 
 
 # ---------- Authentification ----------
@@ -122,7 +125,7 @@ def update_profile(body: ProfileBody, user: User = Depends(current_user), db: Se
 # ---------- Demandes d'immigration (candidat) ----------
 @router.get("/requests/form-options")
 def request_form_options(user: User = Depends(require("candidate"))):
-    return {"common": COMMON, "by_motive": BY_MOTIVE}
+    return {"common": COMMON, "by_motive": BY_MOTIVE, "required": REQUIRED}
 
 
 class OrientationBody(BaseModel):
@@ -159,6 +162,8 @@ class RequestBody(BaseModel):
     destination: str = Field(pattern=r"^[A-Z]{2}$")
     profile: dict = Field(default_factory=dict)
     passport: str | None = Field(default=None, max_length=20)  # facultatif, peut être ajouté ici
+    profile_document_ids: list[int] = Field(default_factory=list, max_length=MAX_DOCUMENTS)  # documents repris du profil
+    save_to_profile: bool = False  # le candidat choisit de garder ses réponses pour les prochaines demandes
 
     @field_validator("profile")
     @classmethod
@@ -179,6 +184,7 @@ def serialize(r: ImmigrationRequest) -> dict:
     return {"id": r.id, "user_id": r.user_id, "motive": r.motive, "destination": r.destination, "status": r.status,
             "profile": r.profile, "recommendation": r.recommendation, "created_at": r.created_at.isoformat(),
             "original_pdf": {"filename": r.original_pdf.filename} if r.original_pdf else None,
+            "documents": [serialize_document(d) for d in r.documents],
             "decisions": [{"decision": d.decision, "reason": d.reason, "created_at": d.created_at.isoformat()}
                           for d in r.decisions]}
 
@@ -220,15 +226,24 @@ def create_request_with_pdf(payload: str = Form(), pdf: UploadFile = File(),
 def save_request(body: RequestBody, user: User, db: Session, original_pdf: RequestPdf | None = None) -> dict:
     if user.identity_status != "verified":
         raise HTTPException(403, "Votre identité doit d'abord être vérifiée.")
+    if missing := missing_required(body.motive, body.profile):
+        raise HTTPException(422, f"Champs obligatoires à remplir : {', '.join(missing)}.")
+    documents = copy_documents(db, user, body.profile_document_ids)
     if body.passport:
         user.passport_enc = security.encrypt(body.passport)
+    if body.save_to_profile:
+        try:
+            merge_into_profile(db, user, clean_values(body.profile))
+        except ValueError as error:
+            raise HTTPException(422, str(error)) from error
     try:
         rec = recommend(body.motive, body.destination, body.profile)
     except ValueError as error:
         raise HTTPException(422, f"Profil invalide : {error}") from error
     profile = {key: value for key, value in body.profile.items() if key != "supplements"}
     req = ImmigrationRequest(user_id=user.id, motive=body.motive, destination=body.destination,
-                             profile=profile, recommendation=rec, original_pdf=original_pdf)
+                             profile=profile, recommendation=rec, original_pdf=original_pdf,
+                             documents=documents)
     db.add(req)
     db.flush()
     audit(db, user.id, "request_created", f"{req.id}")
@@ -290,11 +305,16 @@ def consultant_original_pdf(request_id: int, user: User = Depends(require("consu
     pdf = db.get(RequestPdf, request_id)
     if pdf is None:
         raise HTTPException(404, "Aucun PDF original pour cette demande.")
-    return Response(pdf.content, media_type="application/pdf", headers={
-        "Content-Disposition": f"attachment; filename*=UTF-8''{quote(pdf.filename, safe='')}",
-        "Cache-Control": "private, no-store",
-        "X-Content-Type-Options": "nosniff",
-    })
+    return file_response(pdf.filename, "application/pdf", pdf.content)
+
+
+@router.get("/consultant/requests/{request_id}/documents/{document_id}")
+def consultant_document(request_id: int, document_id: int, user: User = Depends(require("consultant")),
+                        db: Session = Depends(get_session)):
+    document = db.get(RequestDocument, document_id)
+    if document is None or document.request_id != request_id:
+        raise HTTPException(404, "Document introuvable pour cette demande.")
+    return file_response(document.filename, document.media_type, document.content)
 
 
 @router.post("/consultant/requests/{request_id}/decision")

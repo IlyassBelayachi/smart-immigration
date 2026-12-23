@@ -23,6 +23,22 @@ Création avec **code d'invitation** (pas de CIN, pas de vérification d'identit
 - Un défi webcam ne sert qu'une fois (anti-rejeu) et expire après 5 min.
 - Photos (CIN + image webcam de face) conservées en base ; journal d'audit.
 
+## Profil réutilisable du candidat
+Le candidat remplit « Mon profil » une seule fois ; chaque nouvelle demande est préremplie, et il peut encore corriger avant l'envoi.
+- **Informations** : 14 champs qui restent vrais d'une demande à l'autre (nationalité, études, langues, expérience, financement…). La date de départ, la durée et le projet restent propres à chaque demande.
+- **Documents** : 15 au maximum, PDF / JPG / PNG, 5 Mo chacun. Le type est vérifié sur le contenu du fichier. Les catégories servent au rangement : ce n'est **pas** une liste officielle de pièces exigées.
+- **À l'envoi** : les documents cochés sont **copiés** dans la demande. Modifier le profil ensuite ne change pas une demande déjà envoyée. Le consultant voit seulement les documents joints, pas le profil.
+- Une réponse nouvelle ou corrigée dans une demande ne va dans le profil que si le candidat coche la case.
+- Code : `accounts/profile.py`, `frontend-app/src/Profile.jsx`, `tests/accounts/test_profile.py`. Trois nouvelles tables créées au démarrage, aucune ancienne table modifiée.
+- Limite : réponses et documents ne sont pas chiffrés en base (comme les demandes) ; données fictives « SPÉCIMEN » uniquement.
+
+## Champs obligatoires d'une demande
+Liste dans `accounts/required.py`, utilisée par le formulaire (étoile rouge, étape bloquée) et revérifiée par le serveur (erreur 422 avec les champs manquants).
+- C'est **notre choix de formulaire**, pas une règle officielle d'immigration.
+- Toujours : projet, nationalité, résidence, situation actuelle. Sauf pour « protection » et « autre » : date de départ, financement, fonds disponibles. Le reste dépend du motif.
+- « Protection » ne demande que projet, nationalité et résidence.
+- Les critères officiels Canada–Études restent facultatifs (« Je ne sais pas ») : une réponse absente y vaut `UNKNOWN`.
+
 ## Emails
 Sans `SMTP_HOST`, les emails **s'affichent dans la console du serveur** (mode développement) : copier le lien. Pour un vrai envoi : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. `APP_URL` = adresse de l'interface (par défaut `http://localhost:5173`). `REQUIRE_EMAIL_CONFIRMATION=0` désactive la confirmation (tests).
 

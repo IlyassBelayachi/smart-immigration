@@ -67,6 +67,38 @@ class ImmigrationRequest(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     decisions: Mapped[list["Decision"]] = relationship(back_populates="request", order_by="Decision.id")
     original_pdf: Mapped["RequestPdf | None"] = relationship(lazy="selectin", cascade="all, delete-orphan")
+    documents: Mapped[list["RequestDocument"]] = relationship(
+        lazy="selectin", cascade="all, delete-orphan", order_by="RequestDocument.id")
+
+
+class CandidateProfile(Base):
+    """Réponses que le candidat donne une seule fois ; elles préremplissent ses demandes."""
+    __tablename__ = "candidate_profiles"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    values: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class ProfileDocument(Base):
+    __tablename__ = "profile_documents"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    filename: Mapped[str] = mapped_column(String(255))
+    media_type: Mapped[str] = mapped_column(String(50))
+    content: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
+class RequestDocument(Base):
+    """Copie d'un document du profil, figée au moment de l'envoi de la demande."""
+    __tablename__ = "request_documents"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int] = mapped_column(ForeignKey("immigration_requests.id"), index=True)
+    kind: Mapped[str] = mapped_column(String(30))
+    filename: Mapped[str] = mapped_column(String(255))
+    media_type: Mapped[str] = mapped_column(String(50))
+    content: Mapped[bytes] = mapped_column(LargeBinary, deferred=True)
 
 
 class RequestPdf(Base):

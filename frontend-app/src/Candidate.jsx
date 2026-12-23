@@ -1,11 +1,12 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { ApplicationField, DateField, MoneyField } from "./ApplicationField.jsx";
+import { ApplicationField, DateField, FieldTitle, MoneyField } from "./ApplicationField.jsx";
 import { countryOptions } from "./countries.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
 import Orientation from "./Orientation.jsx";
 import Knowledge from "./Knowledge.jsx";
+import Profile from "./Profile.jsx";
 import StatusTrack from "./StatusTrack.jsx";
 import { useEnter, usePanelMotion } from "./usePanelMotion.js";
 import "./application.css";
@@ -40,6 +41,15 @@ function detailValue(key, raw = "") {
   return raw.trim();
 }
 
+// Reprend le profil sans toucher aux réponses que le candidat a modifiées dans la demande en cours.
+function prefill(details, previous, values) {
+  const next = { ...details };
+  for (const key of new Set([...Object.keys(previous), ...Object.keys(values)])) {
+    if (next[key] === undefined || next[key] === previous[key]) next[key] = values[key];
+  }
+  return next;
+}
+
 const initialForm = { motive: "study", destination: "ZZ", passport: "", level_of_study: "", has_letter_of_acceptance: "",
     destination_province: "", family_size: "1", funds_available_cad: "", tuition_first_year_cad: "", application_date: "",
     transport_cost_cad: "", project_description: "" };
@@ -49,9 +59,10 @@ export default function Candidate({ user, onUser }) {
   const stageTitle = useRef(null);
   const [tab, setTab] = useState("requests");
   const [requests, setRequests] = useState([]);
-  const [editing, setEditing] = useState(false);
-  const [profile, setProfile] = useState({ full_name: user.full_name, passport: "" });
-  const [profileMsg, setProfileMsg] = useState("");
+  const [saved, setSaved] = useState(null); // profil réutilisable : réponses et documents
+  const [excluded, setExcluded] = useState([]); // documents du profil décochés pour cette demande
+  const [keepAnswers, setKeepAnswers] = useState(false);
+  const prefilled = useRef({});
   const [f, setF] = useState(initialForm);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -67,13 +78,21 @@ export default function Candidate({ user, onUser }) {
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const load = () => api.myRequests().then(setRequests).catch((e) => setError(e.message));
-  useEffect(() => { load(); }, []);
+  const loadProfile = () => api.profile().then(setSaved);
+  useEffect(() => { load(); loadProfile().catch(err => setError(err.message)); }, []);
+  useEffect(() => {
+    if (!saved) return;
+    const previous = prefilled.current;
+    prefilled.current = saved.values;
+    setDetails(current => prefill(current, previous, saved.values));
+  }, [saved?.values]);
   useEffect(() => { api.formOptions().then(setFormOptions).catch(err => setError(err.message)); }, []);
   const motiveFields = formOptions?.by_motive?.[f.motive] ?? {};
   const fields = {
     ...formOptions?.common, ...motiveFields,
     ...(f.motive === "visit" && motiveFields.itinerary ? { itinerary: "Itinéraire", visit_dates: "Dates du séjour" } : {}),
   };
+  const required = formOptions?.required?.[f.motive] ?? [];
   const recapDetails = Object.entries(fields).map(([key, label]) => [key, label, detailValue(key, details[key])])
     .filter(([, , value]) => value);
   useEffect(() => {
@@ -83,28 +102,20 @@ export default function Candidate({ user, onUser }) {
   useEnter(root, ".welcome > *");
   usePanelMotion(root, tab, 18);
 
-  const saveProfile = async (e) => {
-    e.preventDefault();
-    setProfileMsg("");
-    try {
-      const body = { full_name: profile.full_name };
-      if (profile.passport) body.passport = profile.passport;
-      onUser(await api.updateProfile(body));
-      setProfile({ ...profile, passport: "" });
-      setEditing(false);
-      setProfileMsg("Profil mis à jour.");
-    } catch (err) {
-      setProfileMsg(err.message);
-    }
-  };
-
   const submit = async (e) => {
     e.preventDefault();
+    // Le navigateur arrête déjà les champs vides ; ici on refuse aussi ceux qui ne contiennent que des espaces.
+    const blank = [...(step === 0 ? ["project_description"] : []), ...stepFields]
+      .filter(key => required.includes(key) && !(key === "project_description" ? f[key].trim() : detailValue(key, details[key])));
+    if (blank.length) {
+      setError(`Champs obligatoires à remplir : ${blank.map(key => fields[key]).join(", ")}.`);
+      return;
+    }
+    setError("");
     if (step < stages.length - 1) {
       setStep(step + 1);
       return;
     }
-    setError("");
     setBusy(true);
     try {
       const p = { project_description: f.project_description.trim(), ...(ca && document ? { extracted_document: document } : {}) };
@@ -126,17 +137,21 @@ export default function Candidate({ user, onUser }) {
         if (f.application_date) p.application_date = f.application_date;
         if (f.transport_cost_cad !== "") p.transport_cost_cad = Number(f.transport_cost_cad);
       }
-      const body = { motive: f.motive, destination: f.destination, profile: p };
+      const body = { motive: f.motive, destination: f.destination, profile: p,
+        profile_document_ids: attached.map(item => item.id), save_to_profile: keepAnswers && newAnswers.length > 0 };
       if (f.passport) body.passport = f.passport;
       await api.createRequest(body, ca && document ? originalPdf : null);
       setDocument(null);
       setOriginalPdf(null);
-      setDetails({});
+      setDetails(prefilled.current);
+      setExcluded([]);
+      setKeepAnswers(false);
       setOrientation(null);
       setInterview(null);
       setStep(0);
       onUser(await api.me());
       setF(initialForm);
+      if (body.save_to_profile) await loadProfile();
       await load();
       setTab("requests");
     } catch (err) {
@@ -150,6 +165,25 @@ export default function Candidate({ user, onUser }) {
     ? Object.keys(motiveFields).flatMap(key => key === "itinerary" ? ["visit_dates", key] : [key])
     : stages[step][1];
   const ca = f.motive === "study" && f.destination === "CA";
+  const attached = (saved?.documents ?? []).filter(item => !excluded.includes(item.id));
+  const newAnswers = recapDetails.filter(([key, , value]) => saved?.fields[key] && value !== saved.values[key]);
+  const fromProfile = stepFields.filter(key => fields[key] && saved?.values[key] && details[key] === saved.values[key]);
+  // Relevé de notes et justificatif financier : le Lecteur de documents sait aussi les lire.
+  const readable = (saved?.documents ?? []).filter(item => item.kind === documentKind && item.media_type === "application/pdf");
+
+  const readPiece = async getFile => {
+    setReading(true);
+    setDocument(null);
+    setOriginalPdf(null);
+    setError("");
+    try {
+      const file = await getFile();
+      setDocument(await api.readSpecimen(documentKind, file));
+      if (file.name.toLowerCase().endsWith(".pdf")) setOriginalPdf(file);
+    }
+    catch (err) { setError(err.message); }
+    finally { setReading(false); }
+  };
 
   return (
     <div ref={root} className="candidate candidate-workspace">
@@ -186,6 +220,7 @@ export default function Candidate({ user, onUser }) {
                 <h3>{MOTIVES[r.motive]} · {COUNTRIES[r.destination] || r.destination} <span className={"status s-" + r.status}>{STATUS[r.status]}</span></h3>
                 <StatusTrack status={r.status} />
                 <Recommendation rec={r.recommendation} />
+                {r.documents.length > 0 && <p>Documents joints : {r.documents.map(item => `${item.label} (${item.filename})`).join(", ")}</p>}
                 {r.decisions.map((d, i) => <p key={i} className="decision"><strong>Consultant :</strong> {STATUS[d.decision]}. {d.reason}</p>)}
                 {r.profile?.supplements?.map((message, i) => <p key={i}>Complément envoyé · {message}</p>)}
                 {r.status === "needs_info" && <form onSubmit={async event => {
@@ -222,6 +257,7 @@ export default function Candidate({ user, onUser }) {
               <p>Étape {step + 1} sur {stages.length}</p>
               <h3 ref={stageTitle} tabIndex={-1}>{stages[step][0]}</h3>
               {step > 0 && <p>{MOTIVES[f.motive]} · {COUNTRIES[f.destination]}</p>}
+              {(step === 0 || stepFields.some(key => required.includes(key))) && <p>Les champs marqués <span className="required-mark">*</span> sont obligatoires.</p>}
             </header>
             {step === 0 && <>
             <div className="grid2">
@@ -238,12 +274,18 @@ export default function Candidate({ user, onUser }) {
             {f.destination === "ZZ" && <button type="button" className="link" onClick={() => setTab("orientation")}>
               {orientation ? "Modifier mes préférences de destination" : "Indiquer mes préférences au chatbot"}
             </button>}
-            <label>Votre projet<textarea value={f.project_description} onChange={set("project_description")} maxLength={2500} rows={5}
+            <label><FieldTitle label="Votre projet" required={required.includes("project_description")} /><textarea required={required.includes("project_description")} value={f.project_description} onChange={set("project_description")} maxLength={2500} rows={5}
               placeholder="Pourquoi ce départ, quel objectif et quelles démarches avez-vous déjà entreprises ?" /></label>
             </>}
+            {step === 0 && saved && Object.keys(saved.values).length === 0 && <p className="hint">
+              Pour ne pas répéter les mêmes réponses à chaque demande, <button type="button" className="link" onClick={() => setTab("profile")}>remplissez d’abord votre profil</button>.
+            </p>}
+            {fromProfile.length > 0 && <p className="prefilled-note">
+              Repris de votre profil : {fromProfile.map(key => fields[key].toLowerCase()).join(", ")}. Vérifiez et corrigez si besoin.
+            </p>}
             {stepFields.length > 0 && <div className="grid2">
               {stepFields.filter(key => fields[key]).map(key => (
-                <ApplicationField key={key} name={key} label={fields[key]} value={details[key] ?? ""}
+                <ApplicationField key={key} name={key} label={fields[key]} value={details[key] ?? ""} required={required.includes(key)}
                   onChange={value => setDetails(current => ({ ...current, [key]: value }))} />
               ))}
             </div>}
@@ -299,6 +341,23 @@ export default function Candidate({ user, onUser }) {
                 ].filter(([, value]) => value).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
               </dl>
             </details>
+            <fieldset className="application-section">
+              <legend>Documents de mon profil</legend>
+              {saved?.documents.length
+                ? <>
+                  <p className="muted">Les documents cochés seront joints à cette demande.</p>
+                  {saved.documents.map(item => <label key={item.id} className="check-row">
+                    <input type="checkbox" checked={!excluded.includes(item.id)} onChange={event => setExcluded(event.target.checked
+                      ? excluded.filter(id => id !== item.id) : [...excluded, item.id])} />
+                    <span>{item.label} · {item.filename}</span>
+                  </label>)}
+                </>
+                : <p>Aucun document dans votre profil. <button type="button" className="link" onClick={() => setTab("profile")}>Ajouter mes documents</button></p>}
+            </fieldset>
+            {newAnswers.length > 0 && <label className="check-row">
+              <input type="checkbox" checked={keepAnswers} onChange={event => setKeepAnswers(event.target.checked)} />
+              <span>Garder dans mon profil pour mes prochaines demandes : {newAnswers.map(([, label]) => label.toLowerCase()).join(", ")}</span>
+            </label>}
             {ca && <fieldset className="application-section application-documents">
               <legend>Lire une pièce fictive</legend>
               <label>Type de pièce
@@ -309,22 +368,14 @@ export default function Candidate({ user, onUser }) {
               </label>
               <p><a href={`/dossier/specimens/${documentKind}?format=pdf`}>Télécharger un spécimen PDF</a></p>
               <label>Spécimen PDF ou TXT
-                <input type="file" accept=".pdf,.txt" disabled={reading} onChange={async event => {
+                <input type="file" accept=".pdf,.txt" disabled={reading} onChange={event => {
                   const file = event.target.files[0];
-                  if (!file) return;
                   event.target.value = "";
-                  setReading(true);
-                  setDocument(null);
-                  setOriginalPdf(null);
-                  setError("");
-                  try {
-                    setDocument(await api.readSpecimen(documentKind, file));
-                    if (file.name.toLowerCase().endsWith(".pdf")) setOriginalPdf(file);
-                  }
-                  catch (err) { setError(err.message); }
-                  finally { setReading(false); }
+                  if (file) readPiece(() => file);
                 }} />
               </label>
+              {readable.map(item => <button key={item.id} type="button" disabled={reading}
+                onClick={() => readPiece(() => api.profileDocumentFile(item))}>Lire « {item.filename} » de mon profil</button>)}
               {reading && <p role="status">Lecture de la pièce…</p>}
               {document && <>
                 {originalPdf && <p>PDF original joint au dossier · {originalPdf.name}</p>}
@@ -348,7 +399,7 @@ export default function Candidate({ user, onUser }) {
             </>}
             {error && <p className="error" role="alert">{error}</p>}
             <div className="row application-actions">
-              {step > 0 && <button type="button" disabled={busy} onClick={() => setStep(step - 1)}>Précédent</button>}
+              {step > 0 && <button type="button" disabled={busy} onClick={() => { setError(""); setStep(step - 1); }}>Précédent</button>}
               <button className="primary" disabled={busy || reading || !formOptions}>
                 {busy ? "Envoi…" : step < stages.length - 1 ? "Continuer" : "Envoyer au consultant"}
               </button>
@@ -357,30 +408,9 @@ export default function Candidate({ user, onUser }) {
           </form>
         )}
 
-        {tab === "profile" && (
-          !editing ? (
-            <>
-              <h2>Mon profil</h2>
-              <dl className="facts-list">
-                <div><dt>Nom</dt><dd>{user.full_name}</dd></div>
-                <div><dt>Email</dt><dd>{user.email}</dd></div>
-                <div><dt>CIN</dt><dd>{user.cin_masked}</dd></div>
-                <div><dt>Passeport</dt><dd>{user.has_passport ? "Enregistré" : "Pas encore ajouté"}</dd></div>
-              </dl>
-              <button onClick={() => setEditing(true)}>Modifier mon profil</button>
-              {profileMsg && <p className="muted">{profileMsg}</p>}
-            </>
-          ) : (
-            <form onSubmit={saveProfile}>
-              <h2>Modifier mon profil</h2>
-              <label>Nom complet <input value={profile.full_name} onChange={(e) => setProfile({ ...profile, full_name: e.target.value })} required /></label>
-              <label>Numéro de passeport <small>6 à 12 lettres ou chiffres, facultatif</small>
-                <input value={profile.passport} onChange={(e) => setProfile({ ...profile, passport: e.target.value })} /></label>
-              {profileMsg && <p className="error">{profileMsg}</p>}
-              <div className="row"><button className="primary">Enregistrer</button><button type="button" onClick={() => setEditing(false)}>Annuler</button></div>
-            </form>
-          )
-        )}
+        <div hidden={tab !== "profile"}>
+          <Profile user={user} onUser={onUser} profile={saved} onProfile={setSaved} />
+        </div>
       </section>
     </div>
   );

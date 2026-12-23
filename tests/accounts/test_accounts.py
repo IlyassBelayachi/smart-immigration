@@ -12,9 +12,9 @@ from smart_immigration.accounts.models import IdentityDocument, User
 from smart_immigration.accounts.routes import get_identity_agent
 from smart_immigration.api import app
 
-from .conftest import img, login, make_agent, register_consultant, signup, verified_candidate
+from .conftest import filled, img, login, make_agent, register_consultant, signup, verified_candidate
 
-STUDY = {"motive": "study", "destination": "CA", "profile": {"family_size": 1, "funds_available_cad": 30000}}
+STUDY = {"motive": "study", "destination": "CA", "profile": filled("study", family_size=1, funds_available_cad=30000)}
 
 
 # ---------- Inscription = vérification d'identité ----------
@@ -238,7 +238,7 @@ def test_original_pdf_is_saved_with_request_and_only_downloadable_by_consultant(
 
 def test_uncovered_motive_is_flagged_for_human(client):
     verified_candidate(client)
-    r = client.post("/requests", json={"motive": "family", "destination": "FR", "profile": {}}).json()
+    r = client.post("/requests", json={"motive": "family", "destination": "FR", "profile": filled("family")}).json()
     assert r["recommendation"]["coverage"] == "not_covered"
 
 
@@ -250,13 +250,13 @@ def test_undecided_request_and_chatbot_share_destination_ranking(client):
     assert suggestions.json()[0]["code"] == "CA"
     response = client.post("/requests", json={
         "motive": "work", "destination": "ZZ",
-        "profile": {"occupation": "Développeur", "orientation": preferences},
+        "profile": filled("work", occupation="Développeur", orientation=preferences),
     })
     assert response.status_code == 201
     report = response.json()["recommendation"]
     assert report["suggestions"] == suggestions.json()
     assert report["provided_fields"]["Métier"] == "Développeur"
-    assert "Expérience" in report["missing_fields"]
+    assert "Certifications et tests de langue" in report["missing_fields"]
     assert report["results"] == []
 
 

@@ -6,6 +6,7 @@ from fastapi.testclient import TestClient
 from smart_immigration.accounts import db as dbm
 from smart_immigration.accounts.face import FaceObs, FaceProblem
 from smart_immigration.accounts.identity import IdentityAgent
+from smart_immigration.accounts.required import REQUIRED
 from smart_immigration.accounts.routes import get_identity_agent
 from smart_immigration.api import app
 
@@ -69,6 +70,12 @@ def signup(c, email="cand@example.com", cin=None, password="motdepasse-solide", 
     files = [("cin_image", ("cin.png", img(cin_person, 0.0, seed=99), "image/png"))] + frames
     data = {"email": email, "password": password, "full_name": name, "cin": cin or next_cin(), "token": ch["token"]}
     return c.post("/auth/signup", data=data, files=files)
+
+
+def filled(motive, **answers):
+    """Réponses fictives pour tous les champs obligatoires d'un motif, complétées par celles du test."""
+    return {key: "2030-01-01" if key == "departure" else "1000 MAD" if key in {"budget", "investment"} else "SPÉCIMEN"
+            for key in REQUIRED[motive]} | answers
 
 
 def login(c, email, pw="motdepasse-solide"):

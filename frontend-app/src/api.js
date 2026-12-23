@@ -52,6 +52,21 @@ export const api = {
   login: (body) => call("/auth/login", { method: "POST", ...json(body) }),
   logout: () => call("/auth/logout", { method: "POST" }),
   updateProfile: (body) => call("/auth/me", { method: "PATCH", ...json(body) }),
+  profile: () => call("/profile"),
+  saveProfile: (values) => call("/profile", { method: "PUT", ...json({ values }) }),
+  addProfileDocument: (kind, file) => {
+    const form = new FormData();
+    form.set("kind", kind);
+    form.set("file", file);
+    return call("/profile/documents", { method: "POST", body: form });
+  },
+  deleteProfileDocument: (id) => call(`/profile/documents/${id}`, { method: "DELETE" }),
+  profileDocumentUrl: (id) => `/profile/documents/${id}`,
+  profileDocumentFile: async (item) => {
+    const res = await fetch(`/profile/documents/${item.id}`, { credentials: "same-origin" });
+    if (!res.ok) throw new Error("Ce document n’est plus disponible dans votre profil.");
+    return new File([await res.blob()], item.filename.toLowerCase().endsWith(".pdf") ? item.filename : `${item.filename}.pdf`, { type: item.media_type });
+  },
   challenge: () => call("/auth/signup/challenge"),
   signup: (form) => call("/auth/signup", { method: "POST", body: form }),
   verifyEmail: (token) => call("/auth/verify-email", { method: "POST", ...json({ token }) }),
@@ -73,6 +88,7 @@ export const api = {
     form.set("pdf", new Blob([originalPdf], { type: "application/pdf" }), originalPdf.name);
     return call("/requests/with-pdf", { method: "POST", body: form });
   },
+  requestDocumentUrl: (requestId, id) => `/consultant/requests/${requestId}/documents/${id}`,
   originalPdfUrl: (id) => `/consultant/requests/${id}/original-pdf`,
   consultantRequests: () => call("/consultant/requests"),
   decide: (id, body) => call(`/consultant/requests/${id}/decision`, { method: "POST", ...json(body) }),
