@@ -46,7 +46,7 @@ Choix : ce sont les pays de l'UE les plus demandés par les immigrants marocains
 - Espagne : aucun passage sur l'asile/protection (la page du ministère de l'Intérieur n'a pas pu être lue) ni sur le séjour de longue durée.
 - Allemagne : le motif « visite » ne décrit que la procédure Schengen (la page ne liste pas les motifs touristiques/affaires) ; « protection » = 1 seul passage (BAMF).
 - Questions d'évaluation écrites par nous : la mesure est optimiste. À remplacer/compléter par des questions écrites par un humain.
-- Chine : pas encore couverte.
+- Chine : études, visite, travail et famille, à partir du site de l’ambassade de Chine au Maroc (voir `docs/07_COUVERTURE.md`).
 
 ## Serveur MCP (décembre 2026)
 

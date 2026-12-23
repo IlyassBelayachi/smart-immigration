@@ -1,0 +1,44 @@
+# Chine. Page de l'ambassade de Chine au Maroc (en français), datée du 2025-06-16, lue le 2026-12-23.
+sources:
+  embassy: https://ma.china-embassy.gov.cn/fra/lsyw/fvisa/Demandedevisaordinaire/
+passport_rules: &passport
+  - {id: CN-PA-01, type: valid_after, field: passport_expiry, reference: application_date, months: 6, title: "Passeport valide 6 mois à la date de la demande", sources: [embassy]}
+  - {id: CN-PA-02, type: flag, field: passport_blank_pages, title: "Passeport avec des pages vierges", sources: [embassy]}
+pathways:
+  - id: CN-STUDY
+    title: Visa d’études X1 ou X2 (Chine)
+    motive: study
+    destinations: [CN]
+    reviewed: "2026-12-23"
+    common_rules: *passport
+    rules:
+      - {id: CN-ST-01, type: flag, field: cn_jw_form, applies_if: {field: study_over_180_days, in: [true]}, title: "Visa X1 : formulaire JW201 ou JW202 et lettre d’admission", note: "Pour l’école primaire et le secondaire un autre formulaire de confirmation est demandé.", sources: [embassy]}
+      - {id: CN-ST-02, type: flag, field: cn_short_study_form, applies_if: {field: study_over_180_days, in: [false]}, title: "Visa X2 : formulaire DQ ou lettre d’admission", sources: [embassy]}
+  - id: CN-VISIT
+    title: Visa de tourisme L (Chine)
+    motive: visit
+    destinations: [CN]
+    reviewed: "2026-12-23"
+    common_rules: *passport
+    rules:
+      - {id: CN-VI-01, type: flag, field: cn_trip_proof, title: "Réservations ou lettre d’invitation", sources: [embassy]}
+      - {id: CN-VI-02, type: flag, field: travel_insurance, title: "Assurance pour toute la durée du séjour", sources: [embassy]}
+      - {id: CN-VI-03, type: flag, field: cn_daily_plan, title: "Programme détaillé de chaque jour", sources: [embassy]}
+  - id: CN-WORK
+    title: Visa de travail Z (Chine)
+    motive: work
+    destinations: [CN]
+    reviewed: "2026-12-23"
+    common_rules: *passport
+    rules:
+      - {id: CN-WO-01, type: flag, field: cn_work_notice, title: "Avis pour le permis de travail", sources: [embassy]}
+  - id: CN-FAMILY
+    title: Visa familial Q ou S (Chine)
+    motive: family
+    destinations: [CN]
+    reviewed: "2026-12-23"
+    common_rules: *passport
+    rules:
+      - {id: CN-FA-01, type: flag, field: cn_family_invitation, title: "Lettre d’invitation du proche", note: "Visa Q si le proche est chinois ou résident permanent, visa S s’il est un étranger qui travaille ou étudie en Chine.", sources: [embassy]}
+      - {id: CN-FA-02, type: flag, field: cn_inviter_id, title: "Pièce d’identité du proche", sources: [embassy]}
+      - {id: CN-FA-03, type: flag, field: cn_kinship_proof, title: "Preuve du lien de parenté", sources: [embassy]}

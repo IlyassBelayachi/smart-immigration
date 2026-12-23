@@ -1,0 +1,11 @@
+# Chine : page en français de l'ambassade de Chine au Maroc, lue le 2026-12-23.
+country: CN
+pathway: mixed
+language: en
+seed_only: true  # passages rédigés à la main (voir data/seed/seed_chunks.jsonl), pas d'ingestion automatique
+sources:
+  - source_id: cn-embassy-morocco
+    title: "Demande de visa ordinaire (Embassy of China in Morocco)"
+    url: https://ma.china-embassy.gov.cn/fra/lsyw/fvisa/Demandedevisaordinaire/
+    page_modified: "2025-06-16"
+    verified: true

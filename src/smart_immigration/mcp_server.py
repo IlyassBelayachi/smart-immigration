@@ -30,9 +30,9 @@ INSTRUCTIONS = (
 def search_rules(question: str, country: str, pathway: str | None = None, top_k: int = 3) -> ControlledAnswer:
     """Cherche une regle d'immigration dans les pages officielles d'un pays.
 
-    country : CA, US, SCHENGEN, FR, DE, ES, IT (toujours le preciser).
+    country : CA, US, CN, SCHENGEN, FR, DE, ES, IT (toujours le preciser).
     pathway : motif facultatif (study, work, skilled_work, family, entrepreneur, visit, protection, other),
-              disponible pour DE, ES, IT seulement.
+              disponible pour CN, DE, ES, IT (et visit pour CA et US).
     Renvoie la reponse avec ses sources et le verdict du Controleur (ok / review / blocked).
     """
     return ask_controlled(AskRequest(question=question, country=country, pathway=pathway,

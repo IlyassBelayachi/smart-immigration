@@ -1,0 +1,63 @@
+# Questions posées au candidat pour vérifier les critères des parcours (data/pathways/*.yaml).
+# Une question sans réponse donne UNKNOWN, jamais une supposition.
+# type : flag (oui / non), date (AAAA-MM-JJ), amount (nombre), choice (liste).
+# not_required : true ajoute la réponse « non demandé ».   derived : true = déjà demandé ailleurs dans le formulaire.
+departure: {label: "Date de départ souhaitée", type: date, derived: true}
+stay_end: {label: "Date de fin du séjour", type: date, derived: true}
+passport_expiry: {label: "Date d’expiration du passeport", type: date}
+application_date: {label: "Date de dépôt prévue", type: date}
+visa_end: {label: "Date de fin du visa demandé", type: date}
+passport_blank_pages: {label: "Le passeport a-t-il des pages entièrement vierges ?", type: flag}
+is_adult: {label: "Avez-vous plus de 18 ans ?", type: flag}
+has_admission: {label: "Avez-vous une lettre d’admission ?", type: flag}
+study_over_180_days: {label: "Vos études durent-elles plus de 180 jours ?", type: flag}
+tuition_paid: {label: "Avez-vous le justificatif de paiement de l’inscription ?", type: flag}
+language_proof: {label: "Avez-vous la preuve de langue demandée par le programme ?", type: flag, not_required: true}
+accommodation_proof: {label: "Avez-vous un justificatif d’hébergement ?", type: flag}
+funding_proof: {label: "Avez-vous une preuve que vous pouvez payer le séjour ?", type: flag}
+return_proof: {label: "Avez-vous une preuve de votre intention de repartir (emploi, famille…) ?", type: flag}
+travel_insurance: {label: "Avez-vous une assurance qui couvre soins, hospitalisation et rapatriement ?", type: flag}
+
+fr_eef_attestation: {label: "Avez-vous l’attestation de pré-inscription Études en France ?", type: flag}
+fr_tls_authorization: {label: "Avez-vous le message de Campus France autorisant le rendez-vous TLScontact ?", type: flag}
+fr_passport_conditions: {label: "Passeport délivré depuis moins de 10 ans, avec deux pages vierges ?", type: flag}
+fr_funds_monthly: {label: "Ressources par mois", type: amount, unit: EUR}
+
+us_i20: {label: "Avez-vous reçu le formulaire I-20 de l’école ?", type: flag}
+us_sevis_paid: {label: "Avez-vous payé les frais SEVIS I-901 ?", type: flag}
+us_ds160: {label: "Avez-vous la page de confirmation du formulaire DS-160 ?", type: flag}
+us_visit_only: {label: "Votre séjour est-il sans études diplômantes ni travail ?", type: flag}
+
+cn_jw_form: {label: "Avez-vous le formulaire JW201 ou JW202 et la lettre d’admission ?", type: flag}
+cn_short_study_form: {label: "Avez-vous le formulaire DQ ou la lettre d’admission ?", type: flag}
+cn_trip_proof: {label: "Avez-vous les réservations (hôtel et aller-retour) ou une lettre d’invitation ?", type: flag}
+cn_daily_plan: {label: "Avez-vous le programme du voyage jour par jour ?", type: flag}
+cn_work_notice: {label: "Avez-vous l’avis pour le permis de travail (ou le permis de travail) ?", type: flag}
+cn_family_invitation: {label: "Avez-vous la lettre d’invitation du proche en Chine ?", type: flag}
+cn_inviter_id: {label: "Avez-vous la pièce d’identité du proche (et son titre de séjour s’il est étranger) ?", type: flag}
+cn_kinship_proof: {label: "Avez-vous la preuve du lien de parenté (acte de mariage, de naissance…) ?", type: flag}
+
+de_blocked_funds: {label: "Montant prévu sur le compte bloqué", type: amount, unit: EUR}
+de_other_funding: {label: "Avez-vous une bourse ou une déclaration de prise en charge ?", type: flag}
+de_job_offer: {label: "Avez-vous une offre d’emploi précise en Allemagne ?", type: flag}
+de_contract_6_months: {label: "Le contrat dure-t-il au moins six mois ?", type: flag}
+de_degree: {label: "Avez-vous un diplôme supérieur comparable à un diplôme allemand ?", type: flag}
+de_job_matches: {label: "Le poste correspond-il à votre diplôme ?", type: flag}
+de_it_experience: {label: "Avez-vous trois ans d’expérience informatique de niveau universitaire ?", type: flag}
+de_salary: {label: "Salaire annuel brut proposé", type: amount, unit: EUR}
+de_blue_card_case:
+  label: Votre situation
+  type: choice
+  options:
+    standard: Cas général
+    shortage: Métier en pénurie
+    recent_graduate: Diplôme obtenu il y a moins de trois ans
+    it_without_degree: Informaticien sans diplôme
+
+es_medical: {label: "Avez-vous un certificat médical de moins de trois mois ?", type: flag}
+es_criminal_record: {label: "Avez-vous un casier judiciaire de moins de trois mois avec apostille ?", type: flag}
+es_insurance: {label: "Avez-vous une assurance santé et rapatriement d’au moins 30 000 € ?", type: flag}
+
+it_universitaly: {label: "Avez-vous fait la préinscription sur Universitaly ?", type: flag}
+it_funds_yearly: {label: "Ressources disponibles pour la première année", type: amount, unit: EUR}
+it_return_ticket: {label: "Prix du billet de retour", type: amount, unit: EUR}

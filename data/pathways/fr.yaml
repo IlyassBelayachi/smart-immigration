@@ -1,0 +1,31 @@
+# France. Pages lues le 2026-12-23.
+sources:
+  france_visas: https://france-visas.gouv.fr/en/etudiant
+  campus_france_maroc: https://www.maroc.campusfrance.org/system/files/medias/documents/2026-12/CAMPUS%20-%20A4%20PIECES%20DECEMBRE%202026.pdf  # liste de décembre 2026
+  service_public: https://www.service-public.gouv.fr/particuliers/vosdroits/F2231  # vérifié par le site le 2026-12-18
+pathways:
+  - id: FR-STUDY
+    title: Visa étudiant long séjour (France)
+    motive: study
+    destinations: [FR]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: FR-ST-01, type: flag, field: is_adult, title: "Avoir plus de 18 ans", sources: [france_visas]}
+      - id: FR-ST-02
+        type: flag
+        field: fr_eef_attestation
+        title: Pré-inscription Études en France
+        note: Le Maroc fait partie des pays où cette procédure en ligne s’applique.
+        sources: [campus_france_maroc, france_visas]
+      - {id: FR-ST-03, type: flag, field: fr_tls_authorization, title: "Autorisation de rendez-vous TLScontact", sources: [campus_france_maroc]}
+      - {id: FR-ST-04, type: flag, field: fr_passport_conditions, title: "Passeport récent avec deux pages vierges", sources: [campus_france_maroc]}
+      - {id: FR-ST-05, type: valid_after, field: passport_expiry, reference: visa_end, months: 3, title: "Passeport valide 3 mois après la fin du visa", sources: [campus_france_maroc]}
+      - id: FR-ST-06
+        type: minimum
+        field: fr_funds_monthly
+        minimum: 891.80
+        per: par mois
+        title: Ressources mensuelles suffisantes
+        note: La bourse, le compte bloqué ou la prise en charge doivent être justifiés.
+        sources: [campus_france_maroc, service_public]
+      - {id: FR-ST-07, type: flag, field: accommodation_proof, title: "Justificatif d’hébergement", sources: [campus_france_maroc]}

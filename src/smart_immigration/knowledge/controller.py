@@ -20,7 +20,9 @@ OFFICIAL_HOSTS: dict[str, tuple[str, ...]] = {
     "CA": ("https://www.canada.ca/", "https://www.quebec.ca/"),
     "US": ("https://travel.state.gov/", "https://www.ice.gov/"),
     "SCHENGEN": ("https://home-affairs.ec.europa.eu/",),
-    "FR": ("https://france-visas.gouv.fr/", "https://www.campusfrance.org/"),
+    "CN": ("https://ma.china-embassy.gov.cn/",),
+    "FR": ("https://france-visas.gouv.fr/", "https://www.campusfrance.org/", "https://www.maroc.campusfrance.org/",
+           "https://www.service-public.gouv.fr/"),
     "DE": ("https://www.make-it-in-germany.com/", "https://www.auswaertiges-amt.de/", "https://www.bamf.de/"),
     "ES": ("https://www.inclusion.gob.es/", "https://www.exteriores.gob.es/"),
     "IT": (

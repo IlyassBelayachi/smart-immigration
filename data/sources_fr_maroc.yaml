@@ -1,0 +1,11 @@
+# France, pièces demandées depuis le Maroc (PDF de décembre 2026), lues le 2026-12-23.
+country: FR
+pathway: student_long_stay
+language: en
+seed_only: true  # passages rédigés à la main (voir data/seed/seed_chunks.jsonl), pas d'ingestion automatique
+sources:
+  - source_id: fr-campusfrance-maroc-pieces
+    title: "Visa étudiant, pièces à fournir (Campus France Maroc)"
+    url: https://www.maroc.campusfrance.org/system/files/medias/documents/2026-12/CAMPUS%20-%20A4%20PIECES%20DECEMBRE%202026.pdf
+    page_modified: "2026-12"
+    verified: true

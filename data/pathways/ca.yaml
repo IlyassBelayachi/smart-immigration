@@ -1,0 +1,15 @@
+# Canada, hors permis d'études (celui-ci est dans rules/study_permit_ca.yaml). Pages lues le 2026-12-23.
+sources:
+  eligibility: https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/eligibility.html  # Page details 2026-08-28
+  apply: https://www.canada.ca/en/immigration-refugees-citizenship/services/visit-canada/apply-visitor-visa.html  # Page details 2026-12-22
+pathways:
+  - id: CA-VISIT
+    title: Visa de visiteur (Canada)
+    motive: visit
+    destinations: [CA]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: CA-VI-01, type: valid_after, field: passport_expiry, reference: departure, months: 6, title: "Passeport valide 6 mois après la date du voyage", sources: [apply]}
+      - {id: CA-VI-02, type: flag, field: funding_proof, title: "Assez d’argent pour le séjour", note: "Le montant dépend de la durée et de l’hébergement ; la page ne fixe pas de seuil.", sources: [eligibility]}
+      - {id: CA-VI-03, type: flag, field: return_proof, title: "Attaches au pays et départ à la fin du séjour", sources: [eligibility]}
+      - {id: CA-VI-04, type: manual, title: "Santé et antécédents", note: "IRCC demande une bonne santé et aucune condamnation. Ce point n’est pas demandé dans le formulaire : le consultant le vérifie.", sources: [eligibility]}

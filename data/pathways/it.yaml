@@ -1,0 +1,21 @@
+# Italie. Page lue le 2026-12-23. Montant donné pour les années universitaires 2026-2027 et 2027-2028.
+sources:
+  esteri: https://www.esteri.it/it/ministero/sportello_info/domandefrequenti/studiare-in-italia/
+pathways:
+  - id: IT-STUDY
+    title: Visa d’études, inscription à l’université (Italie)
+    motive: study
+    destinations: [IT]
+    reviewed: "2026-12-23"
+    rules:
+      - {id: IT-ST-01, type: flag, field: it_universitaly, title: "Préinscription sur Universitaly", sources: [esteri]}
+      - {id: IT-ST-02, type: flag, field: has_admission, title: "Admission dans une université italienne", sources: [esteri]}
+      - id: IT-ST-03
+        type: minimum
+        field: it_funds_yearly
+        minimum: 10179.85
+        plus: it_return_ticket
+        per: par an
+        title: Ressources pour la première année
+        note: Une caution bancaire n’est pas acceptée comme preuve.
+        sources: [esteri]

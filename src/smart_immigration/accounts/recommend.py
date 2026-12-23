@@ -1,8 +1,11 @@
 """Recommandation automatique jointe à une demande (le consultant décide, jamais l'agent)."""
 from __future__ import annotations
 
+from datetime import date
+
 from ..dossier.rules import assess
-from ..schemas import ApplicantProfile
+from ..knowledge.pathways import assess_pathway, clean_answers, find_pathway
+from ..schemas import ApplicantProfile, AssessmentReport
 
 COMMON = {"residence": "Lieu de résidence", "situation": "Situation actuelle", "duration": "Durée envisagée",
           "funding": "Sources de financement", "project_description": "Description du projet",
@@ -55,6 +58,31 @@ def suggest(preferences: dict) -> list[dict]:
     return sorted(results, key=lambda result: (-result["score"], result["code"]))[:3]
 
 
+def clean_criteria(motive: str, destination: str, profile: dict) -> dict:
+    """Réponses aux critères du parcours choisi, vérifiées. Vide si ce parcours n'a pas de règles en code."""
+    pathway = find_pathway(motive, destination)
+    return clean_answers(pathway, profile.get("criteria") or {}) if pathway else {}
+
+
+def _assess(motive: str, destination: str, profile: dict) -> tuple[AssessmentReport | None, str]:
+    """Rapport des règles, ou la raison pour laquelle on s'abstient."""
+    if (destination, motive) == ("CA", "study"):
+        return assess(ApplicantProfile(**profile)), ""
+    if destination == "ZZ":
+        return None, "Destination à définir. Les pistes reposent sur les préférences déclarées."
+    pathway = find_pathway(motive, destination)
+    if pathway is None:
+        return None, "Compatibilité indéterminée. Vérifiez les exigences officielles de ce parcours."
+    if not str(profile.get("nationality") or "").strip().lower().startswith("maroc"):
+        return None, "Les règles de ce parcours ont été vérifiées pour des candidats marocains. Vérifiez les exigences officielles pour cette nationalité."
+    answers = clean_criteria(motive, destination, profile)
+    try:
+        answers["departure"] = date.fromisoformat(str(profile.get("departure"))).isoformat()
+    except ValueError:
+        answers.pop("departure", None)  # date absente ou illisible : les règles qui en dépendent restent UNKNOWN
+    return assess_pathway(pathway, answers), ""
+
+
 def recommend(motive: str, destination: str, profile: dict) -> dict:
     fields = COMMON | BY_MOTIVE.get(motive, {})
     preferences = profile.get("orientation")
@@ -62,11 +90,9 @@ def recommend(motive: str, destination: str, profile: dict) -> dict:
               if isinstance(value := profile.get(key), str) and value.strip()}
     context = {"provided_fields": values, "missing_fields": [label for label in fields.values() if label not in values],
                "suggestions": suggest(preferences) if destination == "ZZ" and isinstance(preferences, dict) else []}
-    if (destination, motive) != ("CA", "study"):
-        summary = ("Destination à définir. Les pistes reposent sur les préférences déclarées."
-                   if destination == "ZZ" else "Compatibilité indéterminée. Vérifiez les exigences officielles de ce parcours.")
-        return {**context, "coverage": "not_covered", "summary": summary, "results": []}
-    report = assess(ApplicantProfile(**profile))
+    report, reason = _assess(motive, destination, profile)
+    if report is None:
+        return {**context, "coverage": "not_covered", "summary": reason, "results": []}
     counts: dict[str, int] = {}
     for r in report.results:
         counts[r.verdict.value] = counts.get(r.verdict.value, 0) + 1

@@ -13,7 +13,7 @@ OFFICIAL = {
     "CA": "https://www.canada.ca/",
     "US": ("https://travel.state.gov/", "https://www.ice.gov/"),
     "SCHENGEN": "https://home-affairs.ec.europa.eu/",
-    "FR": ("https://france-visas.gouv.fr/", "https://www.campusfrance.org/"),
+    "FR": ("https://france-visas.gouv.fr/", "https://www.campusfrance.org/", "https://www.maroc.campusfrance.org/"),
     "DE": ("https://www.make-it-in-germany.com/", "https://www.auswaertiges-amt.de/", "https://www.bamf.de/"),
     "ES": ("https://www.inclusion.gob.es/", "https://www.exteriores.gob.es/"),
     "IT": (
@@ -22,6 +22,7 @@ OFFICIAL = {
         "https://prefettura.interno.gov.it/",
         "https://www.mimit.gov.it/",
     ),
+    "CN": ("https://ma.china-embassy.gov.cn/",),
 }
 
 
@@ -75,5 +76,5 @@ def test_seed_fills_sources_missing_from_ingested_corpus(tmp_path, monkeypatch):
     corpus.write_text("\n".join(c.model_dump_json() for c in ca), encoding="utf-8")
     monkeypatch.setattr(retrieval, "CORPUS_PATH", corpus)
     merged = retrieval.load_chunks()
-    assert {c.country for c in merged} == {"CA", "US", "SCHENGEN", "FR", "DE", "ES", "IT"}
+    assert {c.country for c in merged} == {"CA", "US", "CN", "SCHENGEN", "FR", "DE", "ES", "IT"}
     assert len(merged) == len(seed)  # aucun doublon : les sources deja ingerees ne sont pas reprises
