@@ -9,7 +9,9 @@ from pydantic import BaseModel
 
 from ..schemas import AskRequest, AskResponse
 from .controller import Verdict, review
+from .llm import get_llm
 from .qa import answer
+from .researcher import research
 from .retrieval import CORPUS_PATH, LexicalIndex, load_chunks
 
 router = APIRouter(tags=["connaissance"])
@@ -35,7 +37,7 @@ def health() -> dict:
     index = get_index()
     coverage = list_coverage()
     return {"status": "ok", "chunks": len(index.chunks), "method": index.method,
-            "countries": list(coverage), "pathways": coverage}
+            "countries": list(coverage), "pathways": coverage, "llm": getattr(get_llm(), "model", None)}
 
 
 def list_coverage() -> dict[str, list[str]]:
@@ -48,6 +50,7 @@ def list_coverage() -> dict[str, list[str]]:
 
 @router.post("/ask", response_model=AskResponse)
 def ask(req: AskRequest) -> AskResponse:
+    """Extrait officiel tel quel, sans LLM ni Controleur."""
     return answer(get_index(), req.question, req.top_k, req.country, req.pathway)
 
 
@@ -58,7 +61,7 @@ class ControlledAnswer(BaseModel):
 
 @router.post("/ask/controlled", response_model=ControlledAnswer)
 def ask_controlled(req: AskRequest) -> ControlledAnswer:
-    response = ask(req)
+    response = research(get_index(), req.question, req.top_k, req.country, req.pathway, llm=get_llm())
     verdict = review(response, req.country)
     if verdict.status == "blocked":
         response = AskResponse(

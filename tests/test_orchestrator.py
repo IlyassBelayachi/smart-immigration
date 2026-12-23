@@ -24,6 +24,11 @@ def add_user(db, email, role):
     return user.id
 
 
+@pytest.fixture(autouse=True)
+def no_llm(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+
+
 @pytest.fixture()
 def engine(tmp_path):
     engine = dbm.configure(f"sqlite:///{tmp_path / 'test.sqlite3'}")
@@ -59,6 +64,27 @@ def test_sure_answer_needs_no_pause(db, people):
     assert "50,700" in out.report["answer"] and out.report["sources"]
     assert [s["agent"] for s in out.report["steps"]] == ["knowledge.researcher", "knowledge.controller"]
     assert "rien n'a ete soumis" in out.report["notice"].lower()
+
+
+def test_answer_written_by_the_llm_is_labelled(db, people, monkeypatch):
+    class FakeLLM:
+        model = "faux-llm"
+
+        def chat_json(self, system, user, schema):
+            if "question_en" in schema["properties"]:
+                return {"question_en": BLUE}
+            if "supported" in schema["properties"]:
+                return {"supported": True}
+            before, _, quote = user.partition("For the EU Blue Card in Germany, the standard")
+            quote = "For the EU Blue Card in Germany, the standard" + quote.split(" euros")[0] + " euros"
+            source = before.count("\n[")
+            return {"answered": True, "statements": [{"text": "Le seuil de salaire est de 50 700 euros.", "source": source, "quote": quote}]}
+
+    monkeypatch.setattr(orchestrator, "get_llm", FakeLLM)
+    out = start(db, people["cand"], "Quel salaire pour la Carte bleue ?", "DE")
+    assert out.status == "draft_ready" and out.report["written_by"] == "faux-llm"
+    assert out.report["answer"].startswith("Le seuil de salaire est de 50 700 euros. [")
+    assert out.state["results"][0]["model_version"] == "faux-llm"
 
 
 def test_abstention_pauses_then_human_closes_without_answer(db, people):
@@ -118,7 +144,7 @@ def test_paused_task_survives_a_restart_without_rerunning_agents(engine, people,
     def must_not_run(*args, **kwargs):
         raise AssertionError("les agents ne doivent pas etre relances")
 
-    for name in ("answer", "review", "check_dossier"):
+    for name in ("run_researcher", "review", "check_dossier"):
         monkeypatch.setattr(orchestrator, name, must_not_run)
     with Session(dbm.configure(url.render_as_string())) as after, after.begin():
         done = resume(after, task_id, people["cons"], True, "relu")

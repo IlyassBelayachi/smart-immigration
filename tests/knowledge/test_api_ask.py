@@ -46,7 +46,7 @@ def test_controlled_answer_flags_stale_sources_and_hides_blocked_content(monkeyp
     assert answer.answered
     for source in answer.evidence:
         source.retrieved_at = datetime(2000, 1, 1, tzinfo=timezone.utc)
-    monkeypatch.setattr(routes, "ask", lambda req: answer)
+    monkeypatch.setattr(routes, "research", lambda *args, **kwargs: answer)
 
     needs_review = client.post("/ask/controlled", json=payload).json()
     assert needs_review["verdict"]["status"] == "review"

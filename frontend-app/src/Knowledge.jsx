@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "./api.js";
 import { MOTIVES, ZONES } from "./labels.js";
-import { SentQuestions, useOrchestrations } from "./QuestionReview.jsx";
+import { AiNotice, SentQuestions, useOrchestrations } from "./QuestionReview.jsx";
 
 const sourceDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
 
@@ -67,6 +67,7 @@ export default function Knowledge({ suggestedCountry, embedded = false, canEscal
   const result = controlled?.response;
   const verdict = controlled?.verdict;
   const blocked = verdict?.status === "blocked";
+  const llm = result?.retrieval?.llm;
   const uncertain = result && !(result.answered && verdict.status === "ok");
   const motives = (pathways[country] ?? []).filter(code => Object.hasOwn(MOTIVES, code));
 
@@ -103,7 +104,7 @@ export default function Knowledge({ suggestedCountry, embedded = false, canEscal
         </label>
         <button className="primary" disabled={busy || !country || question.trim().length < 3}>Rechercher dans les sources</button>
       </form>
-      {busy && <p role="status">Recherche en cours…</p>}
+      {busy && <p role="status">Recherche en cours… Cela peut prendre une minute quand l’IA rédige la réponse.</p>}
       {error && <p className="error" role="alert">{error}</p>}
       {result && <article className="req" aria-live="polite">
         <h3>{result.question}</h3>
@@ -112,7 +113,12 @@ export default function Knowledge({ suggestedCountry, embedded = false, canEscal
         {verdict.status === "ok" && result.answered && <p className="hint">Sources vérifiées par le Contrôleur.</p>}
         {verdict.reasons.length > 0 && <ul>{verdict.reasons.map(reason => <li key={reason}>{reason}</li>)}</ul>}
         {!blocked && (result.answered
-          ? <p style={{ whiteSpace: "pre-wrap" }}>{result.answer}</p>
+          ? <>
+            <p style={{ whiteSpace: "pre-wrap" }}>{result.answer}</p>
+            {llm?.status === "written" && <AiNotice model={llm.model} />}
+            {llm?.status === "written" && llm.problems.length > 0 && <p className="hint">Le Contrôleur a retiré une partie du texte de l’IA. Lisez l’extrait officiel ci-dessous : il peut contenir une condition importante.</p>}
+            {llm?.status === "rejected" && <p className="hint">Le texte rédigé par l’IA n’a pas passé le contrôle. Voici l’extrait officiel à la place.</p>}
+          </>
           : <p>{result.abstention_reason || "Les sources disponibles ne permettent pas de répondre à cette question."}</p>)}
         {!blocked && result.evidence.length > 0 && <>
           <h4>Sources consultées</h4>

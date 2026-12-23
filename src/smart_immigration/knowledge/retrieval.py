@@ -22,7 +22,7 @@ SEED_PATH = ROOT / "data" / "seed" / "seed_chunks.jsonl"
 
 _STOP = set(
     "a an and are as at be by can do does for from how i if in is it of on or the to what when which who will with "
-    "you your my me we they there this that need needs have has must should".split()
+    "you your my me we they there this that need needs have has must should much many".split()
 )
 _TOKEN = re.compile(r"[a-z0-9]+")
 
@@ -33,8 +33,13 @@ def tokenize(text: str) -> list[str]:
     return [t for t in _TOKEN.findall(text)]
 
 
+def _singular(token: str) -> str:
+    """« fees » et « fee » doivent se retrouver. Meme regle pour la question et les passages."""
+    return token[:-1] if len(token) > 3 and token.endswith("s") and not token.endswith(("ss", "is", "us")) else token
+
+
 def content_tokens(text: str) -> list[str]:
-    return [t for t in tokenize(text) if t not in _STOP and len(t) > 1]
+    return [_singular(t) for t in tokenize(text) if t not in _STOP and len(t) > 1]
 
 
 def _read(path: Path) -> list[KnowledgeChunk]:

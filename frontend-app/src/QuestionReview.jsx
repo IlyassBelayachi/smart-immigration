@@ -18,10 +18,15 @@ function TaskTitle({ task }) {
   </>;
 }
 
+export function AiNotice({ model }) {
+  return <p className="hint">Réponse rédigée en français par une IA ({model}) à partir des sources citées. Seul le texte officiel fait foi.</p>;
+}
+
 function Answer({ content }) {
   if (!content?.answer) return null;
   return <>
     <p style={{ whiteSpace: "pre-wrap" }}>{content.answer}</p>
+    {content.written_by && <AiNotice model={content.written_by} />}
     <ul>{content.sources.map((source, i) => <li key={i}><a href={source.url} target="_blank" rel="noreferrer">{source.title}</a></li>)}</ul>
   </>;
 }
