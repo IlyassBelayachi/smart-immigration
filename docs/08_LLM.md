@@ -52,7 +52,7 @@ L'écran prévient quand une phrase a été retirée, et indique toujours qu'un 
    $env:LLM_PROVIDER = "ollama"
    python -m uvicorn smart_immigration.api:app --reload
    ```
-4. Vérifier : <http://127.0.0.1:8000/health> doit contenir `"llm": "qwen3.5:4b-q4_K_M"`. Cela montre que le LLM est activé, pas qu'Ollama répond.
+4. Vérifier : l'écran « Questions sur les démarches » affiche « IA activée ». Sinon il dit pourquoi : IA désactivée (`LLM_PROVIDER` absent dans ce terminal), Ollama arrêté, ou modèle non téléchargé. Même information dans <http://127.0.0.1:8000/health>, champ `llm_status`. Après une mise à jour du code, refaire `npm run build` dans `frontend-app`.
 
 La première question est plus lente, car le modèle se charge en mémoire. **Poser une question avant de commencer la démo.** Si Ollama est arrêté, l'application répond sans LLM.
 

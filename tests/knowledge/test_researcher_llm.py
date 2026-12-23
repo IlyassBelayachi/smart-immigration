@@ -35,6 +35,9 @@ class FakeLLM:
         self.english, self.statements, self.answered, self.fail_on = english, list(statements), answered, fail_on
         self.calls = []
 
+    def status(self):
+        return "ready"
+
     def chat_json(self, system, user, schema):
         step = next(name for key, name in {"question_en": "translate", "statements": "write", "supported": "verify"}.items()
                     if key in schema["properties"])
@@ -175,7 +178,22 @@ def test_controlled_route_uses_the_llm_and_plain_route_does_not(monkeypatch):
     controlled = client.post("/ask/controlled", json={"question": FR, "country": "US"}).json()
     assert controlled["response"]["answer"].startswith("Les frais SEVIS")
     assert not client.post("/ask", json={"question": FR, "country": "US"}).json()["answered"]
-    assert client.get("/health").json()["llm"] == "faux-llm"
+    health = client.get("/health").json()
+    assert (health["llm"], health["llm_status"]) == ("faux-llm", "ready")
+
+
+def test_health_says_when_the_llm_is_off(monkeypatch):
+    monkeypatch.delenv("LLM_PROVIDER", raising=False)
+    health = TestClient(app).get("/health").json()
+    assert (health["llm"], health["llm_status"]) == (None, "off")
+
+
+def test_vague_question_works_with_the_llm_only(index):
+    question = "liste moi les documents demandées"
+    assert not answer(index, question, country="FR").answered
+    llm = FakeLLM(english="What documents are required?", synonyms=["papers", "forms"], answered=False, statements=())
+    research(index, question, 3, "FR", llm=llm)
+    assert llm.calls[-1][0] == "write" and "passport" in llm.calls[-1][1]
 
 
 # ---------- Ollama ----------
@@ -197,6 +215,15 @@ def test_ollama_request_and_reply():
 
 def _refused(request):
     raise httpx.ConnectError("refused")
+
+
+@pytest.mark.parametrize("handler, expected", [
+    (lambda r: httpx.Response(200, json={"models": [{"name": "m:latest"}]}), "ready"),
+    (lambda r: httpx.Response(200, json={"models": [{"name": "autre:4b"}]}), "model_missing"),
+    (_refused, "unreachable"),
+])
+def test_ollama_status(handler, expected):
+    assert ollama(handler).status() == expected
 
 
 @pytest.mark.parametrize("handler", [

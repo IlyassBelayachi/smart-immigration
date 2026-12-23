@@ -26,6 +26,8 @@ class LLM(Protocol):
 
     def chat_json(self, system: str, user: str, schema: dict[str, Any]) -> dict[str, Any]: ...
 
+    def status(self) -> str: ...
+
 
 class OllamaLLM:
     """Modele execute sur cette machine par Ollama : ni compte, ni cle, ni envoi de donnees sur Internet."""
@@ -50,6 +52,17 @@ class OllamaLLM:
         if not isinstance(data, dict):
             raise LLMError("Reponse du LLM inattendue")
         return data
+
+
+    def status(self) -> str:
+        """`ready`, `unreachable` (Ollama arrete) ou `model_missing` (modele pas telecharge). Ne lance pas le modele."""
+        try:
+            reply = self._client.get("/api/tags", timeout=2)
+            reply.raise_for_status()
+            names = {m["name"] for m in reply.json()["models"]}
+        except (httpx.HTTPError, ValueError, KeyError, TypeError):
+            return "unreachable"
+        return "ready" if names & {self.model, f"{self.model}:latest"} else "model_missing"
 
 
 def get_llm() -> LLM | None:

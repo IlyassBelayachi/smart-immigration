@@ -36,8 +36,10 @@ def get_index():
 def health() -> dict:
     index = get_index()
     coverage = list_coverage()
+    llm = get_llm()
     return {"status": "ok", "chunks": len(index.chunks), "method": index.method,
-            "countries": list(coverage), "pathways": coverage, "llm": getattr(get_llm(), "model", None)}
+            "countries": list(coverage), "pathways": coverage, "llm": llm.model if llm else None,
+            "llm_status": llm.status() if llm else "off"}
 
 
 def list_coverage() -> dict[str, list[str]]:
