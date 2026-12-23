@@ -1,7 +1,7 @@
 """Question -> reponse sourcee, ou abstention explicite.
 
-Demo n°1 : reponse extractive (aucun LLM, donc aucune invention possible).
-S4 : le Research Agent (LangGraph) reformule, itere et utilise ce module comme outil.
+Reponse extractive (aucun LLM ici, donc aucune invention possible).
+L'agent Chercheur (`researcher.py`) utilise ce module comme outil et y ajoute le LLM.
 """
 from __future__ import annotations
 
@@ -39,12 +39,12 @@ def _evidence(hit: Hit, query: str) -> Evidence:
     )
 
 
-def _passes(h: Hit, named: set[str]) -> bool:
+def _passes(h: Hit, named: set[str], min_coverage: float) -> bool:
     # La porte reste lexicale : les vecteurs aident a CLASSER mais ne suffisent pas a repondre.
     # 1) assez de mots de la question dans le passage ; 2) si la question contient un sigle ou un numero
     # (ex. « SEVIS », « VLS-TS »), le passage doit en contenir au moins un : des mots courants (« fee », « student »)
     # ne suffisent pas a repondre pour un autre pays. Seuils provisoires, a calibrer sur de vraies questions.
-    if h.score < MIN_SCORE or h.coverage < MIN_COVERAGE:
+    if h.score < MIN_SCORE or h.coverage < min_coverage:
         return False
     if not named:
         return True
@@ -56,12 +56,13 @@ def _passes(h: Hit, named: set[str]) -> bool:
 # et que la question en nomme un autre, on ne repond pas avec les regles du mauvais pays.
 COUNTRY_WORDS = {
     "CA": {"canada", "canadian", "canadians", "quebec"},
-    "US": {"usa", "american", "america", "states"},
+    "US": {"usa", "american", "america", "states", "unis", "amerique"},
     "SCHENGEN": {"schengen"},
     "FR": {"france", "french"},
-    "DE": {"germany", "german", "germans"},
-    "ES": {"spain", "spanish"},
-    "IT": {"italy", "italian", "italians"},
+    "DE": {"germany", "german", "germans", "allemagne"},
+    "ES": {"spain", "spanish", "espagne"},
+    "IT": {"italy", "italian", "italians", "italie"},
+    "CN": {"china", "chinese", "chine"},
 }
 
 
@@ -78,7 +79,8 @@ def _other_country(question: str, country: str | None) -> str | None:
     return None
 
 
-def answer(index, question: str, top_k: int = 3, country: str | None = None, pathway: str | None = None) -> AskResponse:
+def answer(index, question: str, top_k: int = 3, country: str | None = None, pathway: str | None = None,
+           min_coverage: float = MIN_COVERAGE) -> AskResponse:
     other = _other_country(question, country)
     if other:
         return AskResponse(
@@ -98,7 +100,7 @@ def answer(index, question: str, top_k: int = 3, country: str | None = None, pat
     lexical = getattr(index, "lexical", index)
     named = lexical.named_terms(question)
     meta["named_terms"] = sorted(named)
-    good = [h for h in hits if _passes(h, named)]
+    good = [h for h in hits if _passes(h, named, min_coverage)]
     if not good:
         scope = f" pour {country.upper()}" if country else ""
         return AskResponse(

@@ -8,7 +8,7 @@ pièce PDF ─► Lecteur ─► Vérificateur de critères ─┴─► PAUSE :
 ```
 
 ## Règles
-- Chaque étape est du code fixe : aucun modèle de langage ne décide du chemin.
+- Le chemin est du code fixe : le LLM (facultatif, voir `docs/08_LLM.md`) aide le Chercheur à traduire et à rédiger, il ne décide jamais de l'étape suivante.
 - Chaque assistant rend un `AgentResult` (le contrat commun de `schemas.py`).
 - **Pause obligatoire** si un assistant s'abstient, doute ou bloque, et **toujours** quand un dossier est présent.
 - Une réponse bloquée par le Contrôleur n'est jamais montrée, même si l'humain approuve : le rapport finit en `completed_without_answer`.

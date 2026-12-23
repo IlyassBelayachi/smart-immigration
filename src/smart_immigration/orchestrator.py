@@ -6,7 +6,7 @@
                                        └── recalcul, champs confirmes ◄──┘
 
 Regles du projet :
-- les etapes sont deterministes (aucun modele de langage ne decide du chemin) ;
+- les etapes sont deterministes : un LLM peut traduire et rediger (Chercheur), il ne decide jamais du chemin ;
 - chaque agent rend un `AgentResult` (contrat commun) ; une reponse bloquee par le Controleur n'est jamais montree ;
 - tout ce qui est incertain (abstention, doute, verdict a confirmer) OU tout dossier arrete le graphe : un humain valide ;
 - le rapport est un BROUILLON : rien n'est soumis, la decision revient toujours a un consultant ;
@@ -34,7 +34,8 @@ from .accounts.models import ImmigrationRequest, OrchestrationTask, RequestPdf, 
 from .dossier.agents import check_dossier, read_document
 from .dossier.routes import DossierRequest
 from .knowledge.controller import review
-from .knowledge.qa import answer
+from .knowledge.llm import get_llm
+from .knowledge.researcher import research as run_researcher
 from .knowledge.routes import get_index
 from .schemas import AgentResult, AskResponse
 
@@ -75,12 +76,13 @@ def research(state: State) -> dict:
     """Agent Chercheur : cherche dans les sources officielles, ou s'abstient."""
     if not state.get("question"):
         return {}
-    resp = answer(get_index(), state["question"], 3, state.get("country"), state.get("pathway"))
+    resp = run_researcher(get_index(), state["question"], 3, state.get("country"), state.get("pathway"), llm=get_llm())
     result = AgentResult(
         task_id=state["task_id"], agent="knowledge.researcher",
         status="ok" if resp.answered else "abstained",
         data={"answer": resp.answer, "abstention_reason": resp.abstention_reason},
         evidence=resp.evidence,
+        model_version=(resp.retrieval.get("llm") or {}).get("model"),
         warnings=[] if resp.answered else [resp.abstention_reason or "Aucun passage fiable."],
     )
     return {"response": resp.model_dump(mode="json"), "results": _add(state, result)}
@@ -152,6 +154,7 @@ def finalize(state: State) -> dict:
     else:
         status = "draft_ready"
     response = state.get("response") or {}
+    llm = response.get("retrieval", {}).get("llm") or {}
     show_answer = bool(response.get("answered")) and not blocked and status != "rejected_by_human"
     if status == "draft_ready" and not show_answer and not by_agent.get("dossier.checker"):
         status = "completed_without_answer"  # abstention ou reponse bloquee, et rien d'autre a montrer
@@ -159,6 +162,7 @@ def finalize(state: State) -> dict:
         "task_id": state["task_id"],
         "status": status,
         "answer": response.get("answer") if show_answer else None,
+        "written_by": llm["model"] if show_answer and llm.get("status") == "written" else None,
         "sources": [{"title": e["title"], "url": e["url"], "retrieved_at": e["retrieved_at"]} for e in response.get("evidence", [])] if show_answer else [],
         "dossier": by_agent.get("dossier.checker", {}).get("data") or None,
         "human": human,
@@ -246,7 +250,7 @@ class Outcome(BaseModel):
 def _proposal(state: dict) -> dict:
     """Ce que le consultant relit avant de decider. Une reponse bloquee reste masquee, meme pour lui."""
     draft = finalize({**state, "human": None})["report"]
-    return {**{key: draft[key] for key in ("answer", "sources", "dossier")},
+    return {**{key: draft[key] for key in ("answer", "written_by", "sources", "dossier")},
             "documents": (state.get("dossier") or {}).get("documents", [])}
 
 

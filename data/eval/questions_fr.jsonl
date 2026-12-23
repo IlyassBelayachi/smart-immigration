@@ -1,0 +1,38 @@
+{"q": "Est-ce que j'ai besoin d'une lettre d'attestation provinciale pour demander un permis d'études ?", "country": "CA", "expect": "ircc-sp-pal"}
+{"q": "Combien d'argent faut-il pour vivre un an au Canada pour une personne seule, hors Québec ?", "country": "CA", "expect": "ircc-sp-financial"}
+{"q": "Qui peut demander un permis d'études canadien ?", "country": "CA", "expect": "ircc-sp-eligibility"}
+{"q": "Quelles attaches doit avoir une personne qui demande un visa de visiteur pour le Canada ?", "country": "CA", "expect": "ircc-visitor-eligibility"}
+{"q": "Combien coûtent les frais SEVIS pour un étudiant F-1 ?", "country": "US", "expect": "us-ice-i901-faq"}
+{"q": "Combien de jours avant le début du programme un étudiant peut-il entrer aux États-Unis ?", "country": "US", "expect": "us-ds-student-visa"}
+{"q": "Une lettre d'invitation est-elle obligatoire pour un visa de visiteur américain ?", "country": "US", "expect": "us-ds-visitor-visa"}
+{"q": "Combien de temps puis-je rester avec un visa Schengen ?", "country": "SCHENGEN", "expect": "eu-apply-schengen-visa"}
+{"q": "Combien coûte le visa Schengen pour un adulte ?", "country": "SCHENGEN", "expect": "eu-apply-schengen-visa"}
+{"q": "L'Irlande fait-elle partie de l'espace Schengen ?", "country": "SCHENGEN", "expect": "eu-schengen-area"}
+{"q": "Combien d'heures un étudiant avec un visa français peut-il travailler ?", "country": "FR", "expect": "fr-campusfrance-vls-ts"}
+{"q": "Combien d'argent par mois un étudiant marocain doit-il avoir pour un visa étudiant français ?", "country": "FR", "expect": "fr-campusfrance-maroc-pieces"}
+{"q": "Quel est le salaire minimum pour la Carte bleue européenne en Allemagne ?", "country": "DE", "expect": "de-blue-card"}
+{"q": "Combien d'argent faut-il sur un compte bloqué pour étudier en Allemagne ?", "country": "DE", "expect": "de-study-requirements"}
+{"q": "Mon époux peut-il me rejoindre en Allemagne ?", "country": "DE", "expect": "de-family-spouses"}
+{"q": "C'est quoi l'arraigo social en Espagne ?", "country": "ES", "expect": "es-arraigo-social"}
+{"q": "Qu'est-ce que le visa startup en Italie ?", "country": "IT", "expect": "it-startup-visa-hub"}
+{"q": "Quels documents faut-il pour un visa touristique chinois L ?", "country": "CN", "expect": "cn-embassy-morocco"}
+{"q": "Quel est le meilleur restaurant de Casablanca ?", "country": "FR", "expect": null}
+{"q": "Comment fonctionne le système de points australien pour les travailleurs qualifiés ?", "country": "CA", "expect": null}
+{"q": "Combien coûtent les frais SEVIS pour un étudiant F-1 ?", "country": "CA", "expect": null}
+{"q": "Quel est le salaire minimum pour la Carte bleue en Allemagne ?", "country": "ES", "expect": null}
+{"q": "Combien coûte un billet d'avion pour Montréal ?", "country": "CA", "expect": null}
+{"q": "Est-ce que ma demande de permis d'études sera acceptée ?", "country": "CA", "expect": null}
+{"q": "Combien de temps reste valable la lettre d'attestation provinciale ?", "country": "CA", "expect": "ircc-sp-pal", "held_out": true}
+{"q": "Dois-je donner mes empreintes digitales pour étudier au Canada ?", "country": "CA", "expect": "ircc-sp-apply", "held_out": true}
+{"q": "Comment payer les frais SEVIS avant l'entretien ?", "country": "US", "expect": "us-ice-i901-faq", "held_out": true}
+{"q": "Combien de temps à l'avance déposer ma demande de visa Schengen ?", "country": "SCHENGEN", "expect": "eu-apply-schengen-visa", "held_out": true}
+{"q": "Dois-je valider mon visa long séjour en arrivant en France ?", "country": "FR", "expect": "fr-campusfrance-vls-ts", "held_out": true}
+{"q": "Faut-il parler allemand pour étudier dans une université allemande ?", "country": "DE", "expect": "de-study-requirements", "held_out": true}
+{"q": "Un travailleur indépendant peut-il obtenir un visa pour l'Allemagne ?", "country": "DE", "expect": "de-self-employment", "held_out": true}
+{"q": "Quels membres de ma famille puis-je faire venir en Espagne ?", "country": "ES", "expect": "es-family-reunification", "held_out": true}
+{"q": "Quelles ressources financières faut-il pour étudier en Italie ?", "country": "IT", "expect": "it-study-in-italy-faq", "held_out": true}
+{"q": "Quel visa chinois pour aller travailler en Chine ?", "country": "CN", "expect": "cn-embassy-morocco", "held_out": true}
+{"q": "Comment obtenir la nationalité canadienne ?", "country": "CA", "expect": null, "held_out": true}
+{"q": "Quel est le prix d'un loyer à Berlin ?", "country": "DE", "expect": null, "held_out": true}
+{"q": "Comment ouvrir un compte bancaire en Espagne ?", "country": "ES", "expect": null, "held_out": true}
+{"q": "Combien coûte une assurance voiture aux États-Unis ?", "country": "US", "expect": null, "held_out": true}
