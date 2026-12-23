@@ -10,7 +10,7 @@ from smart_immigration.accounts import db as dbm
 from smart_immigration.accounts import security
 from smart_immigration.accounts.models import IdentityCheck, IdentityDocument, User
 
-from .conftest import login, signup
+from .conftest import filled, login, signup
 
 PASSWORD = "demo-motdepasse"
 _path = Path(__file__).resolve().parents[2] / "scripts" / "create_demo_candidate.py"
@@ -52,7 +52,7 @@ def test_demo_candidate_can_log_in_and_create_request(run, client):
     r = login(client, demo.DEMO_EMAIL, PASSWORD)
     assert r.status_code == 200, r.text
     assert r.json()["identity_status"] == "verified"
-    r = client.post("/requests", json={"motive": "visit", "destination": "CA", "profile": {}})
+    r = client.post("/requests", json={"motive": "visit", "destination": "CA", "profile": filled("visit")})
     assert r.status_code == 201, r.text
     assert r.json()["status"] == "awaiting_review"
 

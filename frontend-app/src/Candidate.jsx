@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { ApplicationField, DateField, MoneyField } from "./ApplicationField.jsx";
+import { ApplicationField, DateField, FieldTitle, MoneyField } from "./ApplicationField.jsx";
 import { countryOptions } from "./countries.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
@@ -92,6 +92,7 @@ export default function Candidate({ user, onUser }) {
     ...formOptions?.common, ...motiveFields,
     ...(f.motive === "visit" && motiveFields.itinerary ? { itinerary: "Itinéraire", visit_dates: "Dates du séjour" } : {}),
   };
+  const required = formOptions?.required?.[f.motive] ?? [];
   const recapDetails = Object.entries(fields).map(([key, label]) => [key, label, detailValue(key, details[key])])
     .filter(([, , value]) => value);
   useEffect(() => {
@@ -103,11 +104,18 @@ export default function Candidate({ user, onUser }) {
 
   const submit = async (e) => {
     e.preventDefault();
+    // Le navigateur arrête déjà les champs vides ; ici on refuse aussi ceux qui ne contiennent que des espaces.
+    const blank = [...(step === 0 ? ["project_description"] : []), ...stepFields]
+      .filter(key => required.includes(key) && !(key === "project_description" ? f[key].trim() : detailValue(key, details[key])));
+    if (blank.length) {
+      setError(`Champs obligatoires à remplir : ${blank.map(key => fields[key]).join(", ")}.`);
+      return;
+    }
+    setError("");
     if (step < stages.length - 1) {
       setStep(step + 1);
       return;
     }
-    setError("");
     setBusy(true);
     try {
       const p = { project_description: f.project_description.trim(), ...(ca && document ? { extracted_document: document } : {}) };
@@ -249,6 +257,7 @@ export default function Candidate({ user, onUser }) {
               <p>Étape {step + 1} sur {stages.length}</p>
               <h3 ref={stageTitle} tabIndex={-1}>{stages[step][0]}</h3>
               {step > 0 && <p>{MOTIVES[f.motive]} · {COUNTRIES[f.destination]}</p>}
+              {(step === 0 || stepFields.some(key => required.includes(key))) && <p>Les champs marqués <span className="required-mark">*</span> sont obligatoires.</p>}
             </header>
             {step === 0 && <>
             <div className="grid2">
@@ -265,7 +274,7 @@ export default function Candidate({ user, onUser }) {
             {f.destination === "ZZ" && <button type="button" className="link" onClick={() => setTab("orientation")}>
               {orientation ? "Modifier mes préférences de destination" : "Indiquer mes préférences au chatbot"}
             </button>}
-            <label>Votre projet<textarea value={f.project_description} onChange={set("project_description")} maxLength={2500} rows={5}
+            <label><FieldTitle label="Votre projet" required={required.includes("project_description")} /><textarea required={required.includes("project_description")} value={f.project_description} onChange={set("project_description")} maxLength={2500} rows={5}
               placeholder="Pourquoi ce départ, quel objectif et quelles démarches avez-vous déjà entreprises ?" /></label>
             </>}
             {step === 0 && saved && Object.keys(saved.values).length === 0 && <p className="hint">
@@ -276,7 +285,7 @@ export default function Candidate({ user, onUser }) {
             </p>}
             {stepFields.length > 0 && <div className="grid2">
               {stepFields.filter(key => fields[key]).map(key => (
-                <ApplicationField key={key} name={key} label={fields[key]} value={details[key] ?? ""}
+                <ApplicationField key={key} name={key} label={fields[key]} value={details[key] ?? ""} required={required.includes(key)}
                   onChange={value => setDetails(current => ({ ...current, [key]: value }))} />
               ))}
             </div>}
@@ -390,7 +399,7 @@ export default function Candidate({ user, onUser }) {
             </>}
             {error && <p className="error" role="alert">{error}</p>}
             <div className="row application-actions">
-              {step > 0 && <button type="button" disabled={busy} onClick={() => setStep(step - 1)}>Précédent</button>}
+              {step > 0 && <button type="button" disabled={busy} onClick={() => { setError(""); setStep(step - 1); }}>Précédent</button>}
               <button className="primary" disabled={busy || reading || !formOptions}>
                 {busy ? "Envoi…" : step < stages.length - 1 ? "Continuer" : "Envoyer au consultant"}
               </button>

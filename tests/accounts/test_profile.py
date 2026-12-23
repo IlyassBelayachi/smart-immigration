@@ -4,10 +4,10 @@ from fastapi.testclient import TestClient
 from smart_immigration.accounts import profile as profile_module
 from smart_immigration.api import app
 
-from .conftest import img, login, register_consultant, verified_candidate
+from .conftest import filled, img, login, register_consultant, verified_candidate
 
 PDF = b"%PDF-1.4\n% SPECIMEN\n%%EOF"
-FAMILY = {"motive": "family", "destination": "FR", "profile": {}}
+FAMILY = {"motive": "family", "destination": "FR", "profile": filled("family")}
 
 
 def upload(c, kind="diploma", filename="diplôme.pdf", content=PDF):
@@ -84,12 +84,13 @@ def test_request_keeps_its_own_copy_and_only_consultant_downloads_it(client):
 def test_answers_are_kept_in_profile_only_when_asked(client):
     verified_candidate(client)
     client.put("/profile", json={"values": {"nationality": "Maroc", "residence": "Rabat"}})
-    answers = {"residence": "Casablanca", "languages": "Français B2", "departure": "2030-01-01"}
+    answers = filled("family", nationality="Maroc", residence="Casablanca", languages="Français B2")
     client.post("/requests", json={**FAMILY, "profile": answers})
     assert client.get("/profile").json()["values"]["residence"] == "Rabat"
     client.post("/requests", json={**FAMILY, "profile": answers, "save_to_profile": True})
     assert client.get("/profile").json()["values"] == {
-        "nationality": "Maroc", "residence": "Casablanca", "languages": "Français B2"}
+        "nationality": "Maroc", "residence": "Casablanca", "languages": "Français B2",
+        "situation": "SPÉCIMEN", "funding": "SPÉCIMEN", "budget": "1000 MAD"}
 
 
 def test_profile_is_private(client):

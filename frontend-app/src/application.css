@@ -179,3 +179,4 @@
 .application-form .check-row input { width: 1.1rem; min-height: 1.1rem; height: 1.1rem; margin: .1rem 0 0; flex: none; accent-color: var(--form-accent); }
 .application-form .check-row span { min-width: 0; overflow-wrap: anywhere; }
 .profile-form .facts-list dd { min-width: 0; overflow-wrap: anywhere; }
+.required-mark { color: var(--red); font-weight: 700; }

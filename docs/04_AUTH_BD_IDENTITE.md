@@ -32,6 +32,13 @@ Le candidat remplit « Mon profil » une seule fois ; chaque nouvelle demande es
 - Code : `accounts/profile.py`, `frontend-app/src/Profile.jsx`, `tests/accounts/test_profile.py`. Trois nouvelles tables créées au démarrage, aucune ancienne table modifiée.
 - Limite : réponses et documents ne sont pas chiffrés en base (comme les demandes) ; données fictives « SPÉCIMEN » uniquement.
 
+## Champs obligatoires d'une demande
+Liste dans `accounts/required.py`, utilisée par le formulaire (étoile rouge, étape bloquée) et revérifiée par le serveur (erreur 422 avec les champs manquants).
+- C'est **notre choix de formulaire**, pas une règle officielle d'immigration.
+- Toujours : projet, nationalité, résidence, situation actuelle. Sauf pour « protection » et « autre » : date de départ, financement, fonds disponibles. Le reste dépend du motif.
+- « Protection » ne demande que projet, nationalité et résidence.
+- Les critères officiels Canada–Études restent facultatifs (« Je ne sais pas ») : une réponse absente y vaut `UNKNOWN`.
+
 ## Emails
 Sans `SMTP_HOST`, les emails **s'affichent dans la console du serveur** (mode développement) : copier le lien. Pour un vrai envoi : `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`. `APP_URL` = adresse de l'interface (par défaut `http://localhost:5173`). `REQUIRE_EMAIL_CONFIRMATION=0` désactive la confirmation (tests).
 

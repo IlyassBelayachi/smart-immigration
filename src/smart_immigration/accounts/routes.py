@@ -21,6 +21,7 @@ from .profile import (MAX_DOCUMENTS, clean_values, copy_documents, file_response
                       router as profile_router, serialize_document)
 from .recommend import COMMON, BY_MOTIVE, recommend, suggest
 from .recovery import router as recovery_router
+from .required import REQUIRED, missing_required
 from .signup import get_identity_agent, router as signup_router  # noqa: F401  (get_identity_agent réexporté pour les tests)
 
 router = APIRouter(tags=["accounts"])
@@ -124,7 +125,7 @@ def update_profile(body: ProfileBody, user: User = Depends(current_user), db: Se
 # ---------- Demandes d'immigration (candidat) ----------
 @router.get("/requests/form-options")
 def request_form_options(user: User = Depends(require("candidate"))):
-    return {"common": COMMON, "by_motive": BY_MOTIVE}
+    return {"common": COMMON, "by_motive": BY_MOTIVE, "required": REQUIRED}
 
 
 class OrientationBody(BaseModel):
@@ -225,6 +226,8 @@ def create_request_with_pdf(payload: str = Form(), pdf: UploadFile = File(),
 def save_request(body: RequestBody, user: User, db: Session, original_pdf: RequestPdf | None = None) -> dict:
     if user.identity_status != "verified":
         raise HTTPException(403, "Votre identité doit d'abord être vérifiée.")
+    if missing := missing_required(body.motive, body.profile):
+        raise HTTPException(422, f"Champs obligatoires à remplir : {', '.join(missing)}.")
     documents = copy_documents(db, user, body.profile_document_ids)
     if body.passport:
         user.passport_enc = security.encrypt(body.passport)
