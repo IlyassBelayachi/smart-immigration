@@ -75,15 +75,15 @@ export default function Consultant() {
                 </li>)}</ul>
               </>}
               {!r.recommendation?.provided_fields && typeof r.profile?.project_description === "string" && r.profile.project_description && <p>{r.profile.project_description}</p>}
-              {Array.isArray(r.profile?.extracted_document?.fields) && (
-                <details>
-                  <summary>Champs relevés dans le spécimen</summary>
-                  <ul>{r.profile.extracted_document.fields.map((field, index) => field && (
+              {(r.profile?.extracted_documents ?? [r.profile?.extracted_document]).map((doc, i) => doc && (
+                <details key={doc.document_id}>
+                  <summary>Champs transmis · {r.original_pdf?.filename ?? r.documents[i]?.filename}</summary>
+                  <ul>{doc.fields.map((field, index) => field && (
                     <li key={index}>{String(field.field_name)} · {String(field.value ?? "À renseigner")}
                       {field.page ? ` · page ${field.page}` : ""}</li>
                   ))}</ul>
                 </details>
-              )}
+              ))}
               {r.profile?.supplements?.map((message, i) => <p key={i}>Complément du candidat · {message}</p>)}
               {r.profile?.orientation_interview && (
                 <details>

@@ -18,7 +18,7 @@ from .common import (DUMMY_HASH, audit, clean_cin, clean_passport, current_user,
 from .db import get_session
 from .models import Decision, ImmigrationRequest, RequestDocument, RequestPdf, User
 from .orientation import interview
-from .profile import (MAX_DOCUMENTS, clean_values, copy_documents, file_response, merge_into_profile,
+from .profile import (MAX_DOCUMENTS, clean_filename, clean_values, copy_documents, file_response, merge_into_profile,
                       router as profile_router, serialize_document)
 from .recommend import COMMON, BY_MOTIVE, clean_criteria, recommend, suggest
 from .recovery import router as recovery_router
@@ -224,7 +224,45 @@ def create_request_with_pdf(payload: str = Form(), pdf: UploadFile = File(),
     return save_request(body, user, db, RequestPdf(filename=filename, content=content))
 
 
-def save_request(body: RequestBody, user: User, db: Session, original_pdf: RequestPdf | None = None) -> dict:
+@router.post("/requests/with-documents", status_code=201)
+def create_with_documents(payload: str = Form(), files: list[UploadFile] = File(),
+                          user: User = Depends(require("candidate")), db: Session = Depends(get_session)):
+    from ..dossier.documents import MAX_BYTES, MEDIA_TYPES, Specimen, extract_fields
+
+    if user.identity_status != "verified":
+        raise HTTPException(403, "Identité non vérifiée.")
+    try:
+        body = RequestBody.model_validate_json(payload)
+    except ValidationError as error:
+        raise HTTPException(422, "Demande invalide.") from error
+    pieces = body.profile.pop("extracted_documents", None)
+    if ((body.destination, body.motive) != ("CA", "study") or not isinstance(pieces, list)
+            or not 1 <= len(files) == len(pieces) <= 6):
+        raise HTTPException(422, "Joignez une à six pièces lues pour Canada–Études.")
+    originals, readings = [], []
+    for file, piece in zip(files, pieces):
+        content = file.file.read(MAX_BYTES + 1)
+        if len(content) > MAX_BYTES:
+            raise HTTPException(413, "Limite de 2 Mio par pièce.")
+        if file.content_type not in MEDIA_TYPES:
+            raise HTTPException(415, "Format non pris en charge.")
+        try:
+            declared = Specimen.model_validate(piece)
+            detected = extract_fields(content, declared.document_type, file.content_type)
+        except ValueError as error:
+            raise HTTPException(422, "Pièce invalide ou illisible.") from error
+        if not any(f.value for f in detected.fields):
+            raise HTTPException(422, "Aucun champ reconnu dans la pièce.")
+        for field in declared.fields:
+            field.reviewed_by_human = False
+        readings.append(declared.model_dump(mode="json"))
+        originals.append(RequestDocument(kind=declared.document_type, filename=clean_filename(file.filename),
+                                         media_type=file.content_type, content=content))
+    return save_request(body, user, db, batch=(originals, readings))
+
+
+def save_request(body: RequestBody, user: User, db: Session, original_pdf: RequestPdf | None = None,
+                 batch: tuple[list[RequestDocument], list[dict]] | None = None) -> dict:
     if user.identity_status != "verified":
         raise HTTPException(403, "Votre identité doit d'abord être vérifiée.")
     if missing := missing_required(body.motive, body.profile):
@@ -244,6 +282,11 @@ def save_request(body: RequestBody, user: User, db: Session, original_pdf: Reque
     except ValueError as error:
         raise HTTPException(422, f"Profil invalide : {error}") from error
     profile = {key: value for key, value in body.profile.items() if key != "supplements"}
+    profile.pop("extracted_documents", None)
+    if batch:
+        originals, readings = batch
+        documents = originals + documents
+        profile["extracted_documents"] = readings
     req = ImmigrationRequest(user_id=user.id, motive=body.motive, destination=body.destination,
                              profile=profile, recommendation=rec, original_pdf=original_pdf,
                              documents=documents)

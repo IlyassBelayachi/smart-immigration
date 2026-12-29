@@ -46,7 +46,7 @@ class State(TypedDict, total=False):
     country: str | None
     pathway: str | None
     request_id: int | None  # demande d'immigration relue (tache lancee par un consultant)
-    upload: dict | None  # piece a lire {content, kind, media_type} ; retiree de l'etat des qu'elle est lue
+    upload: dict | list[dict] | None  # piece a lire {content, kind, media_type} ; retiree de l'etat des qu'elle est lue
     dossier: dict | None
     response: dict | None  # reponse du Chercheur (AskResponse en dict)
     results: list[dict]  # AgentResult en dict, dans l'ordre des etapes
@@ -65,10 +65,16 @@ def read_upload(state: State) -> dict:
     upload = state.get("upload")
     if not upload:
         return {}
-    result = read_document(state["task_id"], upload["content"], upload["kind"], upload["media_type"])
-    update: dict[str, Any] = {"upload": None, "results": _add(state, result)}
-    if document := result.data.get("document"):
-        update["dossier"] = {**(state.get("dossier") or {"profile": {}}), "documents": [document]}
+    results = list(state.get("results", []))
+    documents = []
+    for item in upload if isinstance(upload, list) else [upload]:
+        result = read_document(state["task_id"], item["content"], item["kind"], item["media_type"])
+        results.append(result.model_dump(mode="json"))
+        if document := result.data.get("document"):
+            documents.append(document)
+    update: dict[str, Any] = {"upload": None, "results": results}
+    if documents:
+        update["dossier"] = {**(state.get("dossier") or {"profile": {}}), "documents": documents}
     return update
 
 
@@ -196,7 +202,7 @@ def _outcome_fields(out: dict) -> dict:
 
 
 def start(db: Session, user_id: int, question: str | None = None, country: str | None = None,
-          pathway: str | None = None, dossier: dict | None = None, upload: dict | None = None,
+          pathway: str | None = None, dossier: dict | None = None, upload: dict | list[dict] | None = None,
           request_id: int | None = None) -> OrchestrationTask:
     if not question and not dossier:
         raise ValueError("Fournir une question ou un dossier.")
@@ -312,6 +318,9 @@ def orchestrate_request(request_id: int, user: User = Depends(require("consultan
         raise HTTPException(422, "Les critères automatiques ne couvrent que les études au Canada.")
     pdf, extracted = db.get(RequestPdf, request_id), req.profile.get("extracted_document")
     upload = {"content": pdf.content, "kind": extracted["document_type"], "media_type": "application/pdf"} if pdf and extracted else None
+    if readings := req.profile.get("extracted_documents"):
+        upload = [{"content": doc.content, "kind": doc.kind, "media_type": doc.media_type}
+                  for doc in req.documents[:len(readings)]]
     try:
         dossier = DossierRequest.model_validate({"profile": req.profile}).model_dump(mode="json")
     except ValueError as err:
