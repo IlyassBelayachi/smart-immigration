@@ -27,11 +27,22 @@ Les pages `studyinthestates.dhs.gov` et `uscis.gov` n'ont pas pu être lues (ref
 - Le portail appelle `/ask/controlled`. Le Contrôleur vérifie les sources et le contenu de la réponse. Il signale les réponses à relire et retire le texte et les sources des réponses bloquées. Une abstention du Chercheur reste visible avec sa raison.
 - En développement, lancer l’API sur le port 8000 puis exécuter `npm ci` et `npm run dev` dans `frontend-app/`. Pour une API sur un autre port, définir `SMART_IMMIGRATION_API_URL` avant de lancer Vite. Avec `npm run build`, FastAPI sert le portail sur `/app/` après démarrage.
 
+## Questions en français sans LLM
+Le corpus est en anglais. `data/lexique_fr_en.yaml` relie les mots français de l'immigration à leurs équivalents anglais (« époux » : spouse, married). `knowledge/french.py` découpe la question en idées, et on répond seulement si au moins 60 % des idées sont dans un passage. Un mot inconnu compte contre la réponse. La réponse reste le passage enregistré, en anglais ; pour une réponse rédigée en français, il faut le LLM (`docs/08_LLM.md`).
+
+Deux refus s'appliquent avec ou sans LLM : une question qui demande de **prédire une décision** (« ma demande sera-t-elle acceptée ? »), et une question sur un **pays absent du corpus** (Japon, Australie…).
+
+Pour ajouter un mot : une ligne dans le lexique, puis `pytest -q tests/knowledge/test_french_lexicon.py`.
+
 ## Évaluer
+`python -m smart_immigration.knowledge.measure` (depuis `src/`) produit les tableaux de `eval/knowledge/resultats.md` : bonne page trouvée, abstention, choix du seuil, erreurs arrêtées par le Contrôleur. Ils servent au chapitre « Résultats » du rapport.
+
+**Chiffre à citer pour le français sans LLM : 15 bonnes pages sur 18 et 7 abstentions sur 8.** C'est le premier essai sur la série 2 (`questions_fr_2.jsonl`), avant correction. Les tableaux montrent le résultat après correction, donc plus flatteur. Les questions ont été écrites par Claude : ajoutez les vôtres.
+
 `python -m smart_immigration.knowledge.evaluate` (depuis `src/`) ; avec `RAG_EMBEDDINGS=1` il compare BM25 et hybride. Les 24 questions de `data/eval/questions.jsonl` ont été écrites par l'assistant à partir du corpus : les résultats sont **optimistes**. À faire : ajouter des questions écrites par vous deux, sans regarder le corpus, avant de citer un chiffre devant le jury.
 
 ## Pas encore fait
-Seuils d'abstention non calibrés ; pas de règles de recommandation (checklist) pour US/Schengen/FR, seulement des réponses sourcées ; pages IRCC marquées `verified: false` à relire.
+Seuil anglais non calibré (le seuil français l'est, sur 64 questions) ; pas de règles de recommandation (checklist) pour US/Schengen/FR, seulement des réponses sourcées ; pages IRCC marquées `verified: false` à relire.
 
 ## Allemagne, Espagne, Italie (décembre 2026)
 

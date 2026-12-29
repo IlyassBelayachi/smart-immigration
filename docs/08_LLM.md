@@ -3,7 +3,7 @@
 Un **LLM** est un modèle qui comprend et écrit du texte. Dans ce projet, il aide **un seul agent, le Chercheur** (le RAG). Il est facultatif : sans lui, l'application marche comme avant.
 
 ## Pourquoi en ajouter un
-Le corpus officiel est en anglais. Sans LLM, une question en français ne trouve presque rien, et la réponse est un extrait en anglais.
+Le corpus officiel est en anglais. Sans LLM, un lexique retrouve la bonne page à partir d'une question en français (`docs/05`), mais la réponse reste un passage en anglais. Le LLM comprend mieux les formulations libres et rédige la réponse en français.
 
 ```
 question en français
@@ -56,6 +56,8 @@ L'écran prévient quand une phrase a été retirée, et indique toujours qu'un 
 
 La première question est plus lente, car le modèle se charge en mémoire. **Poser une question avant de commencer la démo.** Si Ollama est arrêté, l'application répond sans LLM.
 
+Une question déjà posée est **répondue tout de suite** : la réponse est gardée en mémoire jusqu'à l'arrêt du serveur, et relue par le Contrôleur à chaque fois. Avant la démo, posez donc une fois, mot pour mot, les questions prévues, avec le même pays et le même motif.
+
 Autres réglages : `LLM_MODEL`, `OLLAMA_URL`, `LLM_TIMEOUT` (90 secondes par appel par défaut).
 
 ## Pourquoi ce modèle
@@ -79,6 +81,8 @@ cd C:\Users\PC\smart-immigration\src
 $env:LLM_PROVIDER = "ollama"
 python -m smart_immigration.knowledge.evaluate --fr
 ```
+
+*Mesure faite avant l'ajout du lexique français (29 décembre) : la colonne « Sans LLM » a changé, voir `docs/05`. La colonne « Avec LLM » est à refaire sur le PC de la démo.*
 
 Résultat du 23 décembre 2026, corpus d'amorçage, recherche par mots-clés, `qwen3.5:4b-q4_K_M`, 14 questions écrites après les réglages (`held_out`) :
 

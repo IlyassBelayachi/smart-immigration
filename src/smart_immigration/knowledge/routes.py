@@ -11,7 +11,7 @@ from ..schemas import AskRequest, AskResponse
 from .controller import Verdict, review
 from .llm import get_llm
 from .qa import answer
-from .researcher import research
+from .researcher import research_once
 from .retrieval import CORPUS_PATH, LexicalIndex, load_chunks
 
 router = APIRouter(tags=["connaissance"])
@@ -63,7 +63,7 @@ class ControlledAnswer(BaseModel):
 
 @router.post("/ask/controlled", response_model=ControlledAnswer)
 def ask_controlled(req: AskRequest) -> ControlledAnswer:
-    response = research(get_index(), req.question, req.top_k, req.country, req.pathway, llm=get_llm())
+    response = research_once(get_index(), req.question, req.top_k, req.country, req.pathway, llm=get_llm())
     verdict = review(response, req.country)
     if verdict.status == "blocked":
         response = AskResponse(

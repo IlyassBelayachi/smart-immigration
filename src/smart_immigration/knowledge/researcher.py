@@ -12,6 +12,8 @@
 """
 from __future__ import annotations
 
+from collections import OrderedDict
+
 from .controller import Statement, check_statements, quote_is_in_source, render_statements
 from .llm import LLM, LLMError
 from .qa import answer
@@ -21,6 +23,9 @@ from ..schemas import AskResponse, Evidence
 PASSAGES = 5  # le bon passage est parfois 4e ou 5e : le LLM lit plus large, seules les sources citees sont montrees
 
 MIN_COVERAGE = 0.3  # avec des synonymes, un bon passage contient rarement la moitie des mots cherches
+
+# Question refusee avant toute recherche : autre pays, pays absent du corpus, prediction demandee. Le LLM n'est pas appele.
+_REFUSED = {"question_country", "uncovered_country", "prediction"}
 
 TRANSLATE_SYSTEM = (
     "You translate immigration questions into English for a search engine. Do not answer the question. "
@@ -117,7 +122,7 @@ def research(index, question: str, top_k: int = 3, country: str | None = None, p
              llm: LLM | None = None) -> AskResponse:
     """Reponse du Chercheur. Sans LLM, c'est exactement `qa.answer`."""
     plain = answer(index, question, top_k, country, pathway)
-    if llm is None or "question_country" in plain.retrieval:
+    if llm is None or _REFUSED & plain.retrieval.keys():
         return plain
     trace: dict = {"model": llm.model}
 
@@ -132,7 +137,7 @@ def research(index, question: str, top_k: int = 3, country: str | None = None, p
         found = answer(index, english, max(top_k, PASSAGES), country, pathway, MIN_COVERAGE) if english else plain
         if not found.answered:
             # Une traduction qui nomme un autre pays bloque ; sinon la recherche d'origine garde sa chance.
-            found = found if "question_country" in found.retrieval else plain
+            found = found if _REFUSED & found.retrieval.keys() else plain
         if not found.answered:
             return done(found, "abstained")
         full = _full_passages(index, found.evidence)
@@ -155,3 +160,28 @@ def research(index, question: str, top_k: int = 3, country: str | None = None, p
     statements = [s.model_copy(update={"source": cited.index(s.source) + 1}) for s in statements]
     draft = found.model_copy(update={"answer": render_statements(statements), "evidence": [full[n - 1] for n in cited]})
     return done(draft, "written", statements=[s.model_dump() for s in statements], problems=list(problems.values()))
+
+
+MEMORY_SIZE = 200
+_memory: OrderedDict[tuple, AskResponse] = OrderedDict()
+
+
+def research_once(index, question: str, top_k: int = 3, country: str | None = None, pathway: str | None = None,
+                  llm: LLM | None = None) -> AskResponse:
+    """Comme `research`, mais une question deja traitee par le LLM n'attend plus : meme question, meme corpus, meme reponse.
+
+    Garde en memoire vive seulement, et jamais une panne du LLM : la prochaine tentative doit pouvoir reussir.
+    Le Controleur relit quand meme chaque reponse, a chaque fois.
+    """
+    if llm is None:
+        return research(index, question, top_k, country, pathway)
+    key = (id(index), llm.model, " ".join(question.split()).lower(), top_k, country, pathway)
+    if key in _memory:
+        _memory.move_to_end(key)
+        return _memory[key].model_copy(deep=True, update={"question": question})
+    response = research(index, question, top_k, country, pathway, llm)
+    if (response.retrieval.get("llm") or {}).get("status") in {"written", "rejected", "abstained"}:
+        _memory[key] = response.model_copy(deep=True)
+        while len(_memory) > MEMORY_SIZE:
+            _memory.popitem(last=False)
+    return response

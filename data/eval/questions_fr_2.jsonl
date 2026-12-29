@@ -1,0 +1,26 @@
+{"q": "liste moi les documents demandées", "country": "FR", "expect": "fr-campusfrance-maroc-pieces"}
+{"q": "Est-ce que je peux travailler pendant mes études en Italie ?", "country": "IT", "expect": "it-study-in-italy-faq"}
+{"q": "c est quoi le montant du compte bloqué", "country": "DE", "expect": "de-study-requirements"}
+{"q": "Quel est le délai de traitement d'un visa Schengen ?", "country": "SCHENGEN", "expect": "eu-apply-schengen-visa"}
+{"q": "Quelle assurance faut-il pour un visa Schengen ?", "country": "SCHENGEN", "expect": "eu-apply-schengen-visa"}
+{"q": "Combien coûte le visa long séjour étudiant pour la France ?", "country": "FR", "expect": "fr-visas-student"}
+{"q": "Je veux étudier au Québec, est-ce que j'ai besoin d'un CAQ ?", "country": "CA", "expect": "ircc-sp-pal"}
+{"q": "Quels sont les frais de biométrie pour le Canada ?", "country": "CA", "expect": "ircc-sp-apply"}
+{"q": "comment prouver que j'ai assez d'argent pour etudier au canada", "country": "CA", "expect": "ircc-sp-financial"}
+{"q": "Faut-il passer un entretien pour le visa étudiant américain ?", "country": "US", "expect": "us-ds-student-visa"}
+{"q": "Les enfants d'un étudiant F-1 doivent-ils payer les frais SEVIS ?", "country": "US", "expect": "us-ice-i901-faq"}
+{"q": "Quel salaire minimum pour la carte bleue européenne ?", "country": "DE", "expect": "de-blue-card"}
+{"q": "Peut-on faire une formation professionnelle en Allemagne avec un niveau B1 ?", "country": "DE", "expect": "de-vocational-training"}
+{"q": "Combien de temps faut-il avoir vécu en Espagne pour demander l'arraigo social ?", "country": "ES", "expect": "es-arraigo-social"}
+{"q": "Où prendre rendez-vous à Rabat pour un visa espagnol ?", "country": "ES", "expect": "es-rabat-visa-procedure"}
+{"q": "Comment faire venir ma femme en Italie ?", "country": "IT", "expect": "it-family-reunification-vademecum"}
+{"q": "Quels papiers pour un visa de travail en Chine ?", "country": "CN", "expect": "cn-embassy-morocco"}
+{"q": "Je suis chercheur, quel titre de séjour en Allemagne ?", "country": "DE", "expect": "de-research-visa"}
+{"q": "Quel est le salaire moyen d'un ingénieur au Canada ?", "country": "CA", "expect": null}
+{"q": "Comment passer le permis de conduire en France ?", "country": "FR", "expect": null}
+{"q": "Quelles sont mes chances d'avoir le visa ?", "country": "FR", "expect": null}
+{"q": "Où trouver un logement étudiant pas cher à Lyon ?", "country": "FR", "expect": null}
+{"q": "Combien d'impôts paie un salarié en Italie ?", "country": "IT", "expect": null}
+{"q": "Quelle est la meilleure université de Chine ?", "country": "CN", "expect": null}
+{"q": "Comment demander un visa pour le Japon ?", "country": "US", "expect": null}
+{"q": "Peut-on avoir la double nationalité en Espagne ?", "country": "ES", "expect": null}

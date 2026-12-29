@@ -5,9 +5,9 @@ import { AiNotice, SentQuestions, useOrchestrations } from "./QuestionReview.jsx
 
 const AI_STATUS = {
   ready: model => `IA activée (${model}) : vous pouvez écrire en français.`,
-  off: () => "IA désactivée : la recherche ne comprend que l’anglais.",
-  unreachable: () => "IA indisponible : Ollama ne répond pas. La recherche ne comprend que l’anglais.",
-  model_missing: model => `IA indisponible : le modèle ${model} n’est pas téléchargé dans Ollama. La recherche ne comprend que l’anglais.`,
+  off: () => "IA désactivée : posez votre question en français, la réponse sera le passage enregistré, en anglais.",
+  unreachable: () => "IA indisponible : Ollama ne répond pas. Posez votre question en français, la réponse sera le passage enregistré, en anglais.",
+  model_missing: model => `IA indisponible : le modèle ${model} n’est pas téléchargé dans Ollama. Posez votre question en français, la réponse sera le passage enregistré, en anglais.`,
 };
 const sourceDate = new Intl.DateTimeFormat("fr-FR", { dateStyle: "long", timeZone: "UTC" });
 
@@ -124,12 +124,13 @@ export default function Knowledge({ suggestedCountry, embedded = false, canEscal
         {!blocked && (result.answered
           ? <>
             <p style={{ whiteSpace: "pre-wrap" }}>{result.answer}</p>
+            {llm?.status !== "written" && <p className="hint">Passage enregistré en anglais à partir de la page officielle. Seul le texte de la page, dans les sources ci-dessous, fait foi.</p>}
             {llm?.status === "written" && <AiNotice model={llm.model} />}
             {llm?.status === "written" && llm.problems.length > 0 && <p className="hint">Le Contrôleur a retiré une partie du texte de l’IA. Lisez l’extrait officiel ci-dessous : il peut contenir une condition importante.</p>}
             {llm?.status === "rejected" && <p className="hint">Le texte rédigé par l’IA n’a pas passé le contrôle. Voici l’extrait officiel à la place.</p>}
           </>
           : <p>{result.abstention_reason || "Les sources disponibles ne permettent pas de répondre à cette question."}</p>)}
-        {llm?.status === "unavailable" && <p className="hint">L’IA n’a pas répondu (arrêtée ou trop lente). La recherche a été faite sans elle et ne comprend que l’anglais.</p>}
+        {llm?.status === "unavailable" && <p className="hint">L’IA n’a pas répondu (arrêtée ou trop lente). La recherche a été faite sans elle.</p>}
         {!blocked && result.evidence.length > 0 && <>
           <h4>Sources consultées</h4>
           <ol>{result.evidence.map((source, index) => <li key={source.chunk_id ?? index}>
