@@ -22,9 +22,9 @@ Les pages `studyinthestates.dhs.gov` et `uscis.gov` n'ont pas pu être lues (ref
 
 ## Utiliser l’écran dans le portail React
 
-- Une fois connecté comme candidat ou consultant, ouvrir **Questions sur les démarches** dans l’en-tête. Choisir un pays ou une zone parmi ceux du corpus, puis poser une question. Le portail affiche la réponse et ses sources ou indique pourquoi les sources disponibles ne permettent pas de répondre.
+- Une fois connecté comme candidat ou consultant, ouvrir **Questions sur les démarches** dans l’en-tête. C’est une discussion : on peut dire bonjour, demander ce que l’assistant sait faire, puis enchaîner (« et combien ça coûte ? », « et pour l’Allemagne ? », « explique plus simplement »). Le pays se choisit dans la liste ou s’écrit dans le message ; s’il manque, l’assistant le demande. Chaque réponse sur une règle affiche sa source.
 - **Retour à mon espace** ramène à l’écran précédent et conserve la saisie en cours, y compris dans le formulaire candidat.
-- Le portail appelle `/ask/controlled`. Le Contrôleur vérifie les sources et le contenu de la réponse. Il signale les réponses à relire et retire le texte et les sources des réponses bloquées. Une abstention du Chercheur reste visible avec sa raison.
+- Le portail appelle `/chat` (`knowledge/chat.py`), qui comprend la conversation puis utilise le même Chercheur et le même Contrôleur que `/ask/controlled`. Les questions proposées sont dans `data/suggestions_chat.yaml`. Le Contrôleur vérifie les sources et le contenu de la réponse. Il signale les réponses à relire et retire le texte et les sources des réponses bloquées. Une abstention du Chercheur reste visible avec sa raison.
 - En développement, lancer l’API sur le port 8000 puis exécuter `npm ci` et `npm run dev` dans `frontend-app/`. Pour une API sur un autre port, définir `SMART_IMMIGRATION_API_URL` avant de lancer Vite. Avec `npm run build`, FastAPI sert le portail sur `/app/` après démarrage.
 
 ## Questions en français sans LLM

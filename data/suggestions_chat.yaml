@@ -1,0 +1,33 @@
+# Questions proposées par le chatbot, par pays. Un test vérifie que chacune obtient une réponse sourcée, même sans LLM.
+# Ce fichier ne contient aucune règle d'immigration, seulement des questions.
+CA:
+  - Qui peut demander un permis d'études ?
+  - Combien d'argent faut-il pour vivre un an au Canada pour une personne seule ?
+  - Combien de temps reste valable la lettre d'attestation provinciale ?
+US:
+  - Combien coûtent les frais SEVIS pour un étudiant F-1 ?
+  - Faut-il passer un entretien pour le visa étudiant ?
+  - Combien de jours avant le début du programme un étudiant peut-il entrer aux États-Unis ?
+SCHENGEN:
+  - Combien coûte le visa Schengen pour un adulte ?
+  - Combien de temps puis-je rester avec un visa Schengen ?
+  - Quelle assurance faut-il pour un visa Schengen ?
+FR:
+  - Quels documents faut-il pour un visa étudiant ?
+  - Combien d'heures un étudiant peut-il travailler ?
+  - Dois-je valider mon visa long séjour en arrivant en France ?
+DE:
+  - Combien d'argent faut-il sur un compte bloqué pour étudier ?
+  - Quel est le salaire minimum pour la Carte bleue européenne ?
+  - Mon époux peut-il me rejoindre en Allemagne ?
+ES:
+  - C'est quoi l'arraigo social ?
+  - Quels membres de ma famille puis-je faire venir en Espagne ?
+  - Où prendre rendez-vous à Rabat pour un visa ?
+IT:
+  - Quelles ressources financières faut-il pour étudier en Italie ?
+  - Est-ce que je peux travailler pendant mes études ?
+  - Qu'est-ce que le visa startup ?
+CN:
+  - Quels documents faut-il pour un visa touristique ?
+  - Quel visa pour aller travailler en Chine ?

@@ -132,6 +132,8 @@ extrait de casier: [criminal record, police certificate]
 justificatif: [proof, evidence, document]
 prouv*: [prove, proof, show]
 preuve: [proof, evidence, prove]
+document* demandee*: [document, passport, form, certificate]  # « demandés » = exigés, pas « une demande »
+document* demandes: [document, passport, form, certificate]
 document*: [document, passport, form, certificate]
 piece d identite: [identity, passport]
 piece: [document, passport, form, certificate]

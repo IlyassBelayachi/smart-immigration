@@ -38,6 +38,8 @@ _ENGLISH = frozenset("the what how is are do does for of to my can which who whe
 
 def _plain(token: str) -> str:
     """Singulier approche : « etudes » et « etude » se retrouvent."""
+    if token == "mois":  # sinon « raconte-moi » parlerait de mois
+        return token
     return token[:-1] if len(token) > 3 and token[-1] in "sx" else token
 
 
@@ -69,6 +71,16 @@ def is_french(question: str) -> bool:
     # Mots-cles sans phrase (« frais visa etudiant ») : un mot du lexique qui n'existe pas en anglais.
     return any(found and not any(frozenset(content_tokens(token)) <= words for words in found[1])
                for token in tokens if (found := _entry([token])))
+
+
+def known(text: str) -> list[str]:
+    """Mots du texte qui ouvrent une expression du lexique de l'immigration."""
+    tokens = tokenize(text)
+    return [token for i, token in enumerate(tokens) if _entry(tokens[i:])]
+
+
+def knows(text: str) -> bool:
+    return bool(known(text))
 
 
 def concepts(question: str, country_words: dict[str, set[str]], country: str | None = None) -> list[list[frozenset[str]]]:

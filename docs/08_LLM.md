@@ -40,6 +40,11 @@ L'écran prévient quand une phrase a été retirée, et indique toujours qu'un 
 
 **Ce qui peut encore passer :** une phrase au mauvais sens qui garde les bons chiffres, si la relecture du LLM ne la voit pas, ou une condition oubliée. C'est pourquoi le passage officiel reste affiché dessous.
 
+## La conversation
+Dans la discussion, le LLM peut aussi répondre à un message général (stress, conseils pour écrire une lettre). Ce texte n'a **pas de source**, et l'écran le dit. Le code le refuse s'il contient un chiffre, un lien, une promesse de résultat, ou une affirmation sur un visa, un pays ou une démarche : l'assistant répond alors qu'il n'a pas trouvé de page officielle. Ce filtre repère des mots, il n'est donc pas parfait.
+
+Politesse, aide et choix du pays sont gérés par du code : réponse immédiate, même sans LLM. Pour un message général, le LLM reçoit aussi les quatre derniers échanges de la discussion, jamais le profil ni les documents.
+
 ## Installer (Windows, PowerShell)
 1. Installer Ollama : <https://ollama.com/download>. C'est gratuit et sans compte.
 2. Télécharger le modèle (3,3 Go, une seule fois) :
@@ -73,7 +78,7 @@ Essai du 23 décembre 2026, 7 questions, même code :
 `gemma4:31b-cloud` et `qwen3.5:cloud`, aussi présents sur le PC, ne sont **pas locaux** : la question part sur les serveurs d'Ollama et il faut Internet.
 
 ## Données
-Le LLM ne reçoit que la question et des passages officiels. Jamais le profil, la CIN ni les documents. Avec un modèle local, rien ne quitte l'ordinateur (à ne pas confondre avec les modèles `cloud`). Un candidat peut quand même écrire une information personnelle dans sa question.
+Le LLM ne reçoit que la question, des passages officiels et, pour un message général, les derniers échanges de la discussion. Jamais le profil, la CIN ni les documents. Avec un modèle local, rien ne quitte l'ordinateur (à ne pas confondre avec les modèles `cloud`). Un candidat peut quand même écrire une information personnelle dans sa question.
 
 ## Mesurer
 ```powershell

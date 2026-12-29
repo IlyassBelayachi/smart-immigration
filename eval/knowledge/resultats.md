@@ -9,7 +9,7 @@ Corpus : 113 passages, 43 pages officielles.
 |---|---|---|---|---|---|
 | Anglais | 36/40 (90 %) | 39/40 (98 %) | 0.93 | 10/10 (100 %) | 0 ms |
 | Français, série 1 | 25/28 (89 %) | 27/28 (96 %) | 0.93 | 10/10 (100 %) | 2 ms |
-| Français, série 2 | 15/18 (83 %) | 18/18 (100 %) | 0.90 | 8/8 (100 %) | 2 ms |
+| Français, série 2 | 16/18 (89 %) | 18/18 (100 %) | 0.93 | 8/8 (100 %) | 2 ms |
 
 La série 1 a servi à écrire le lexique et la série 2 à le corriger : ces chiffres sont optimistes. Premier essai sur la série 2, avant correction : 15/18 bonnes pages et 7/8 abstentions.
 
@@ -22,8 +22,8 @@ Le seuil est la part des idées de la question à retrouver dans un passage pour
 | 0.4 | 45/46 (98 %) | 16/18 (89 %) |
 | 0.5 | 45/46 (98 %) | 16/18 (89 %) |
 | 0.6 (choisi) | 45/46 (98 %) | 18/18 (100 %) |
-| 0.7 | 41/46 (89 %) | 18/18 (100 %) |
-| 0.8 | 36/46 (78 %) | 18/18 (100 %) |
+| 0.7 | 42/46 (91 %) | 18/18 (100 %) |
+| 0.8 | 37/46 (80 %) | 18/18 (100 %) |
 
 ## Contrôleur : erreurs introduites exprès
 

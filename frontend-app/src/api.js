@@ -39,6 +39,9 @@ export const api = {
   askControlled: (question, country, pathway) => call("/ask/controlled", {
     method: "POST", ...json({ question, country, pathway: pathway || null })
   }),
+  chat: (message, country, pathway, history) => call("/chat", {
+    method: "POST", ...json({ message, country: country || null, pathway: pathway || null, history })
+  }),
   askConsultant: (question, country, pathway) => call("/orchestrate", {
     method: "POST", ...json({ question, country, pathway: pathway || null })
   }),
