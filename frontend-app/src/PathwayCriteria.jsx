@@ -6,6 +6,9 @@ export const findPathway = (pathways, motive, destination) =>
 
 const FLAGS = { yes: true, no: false, not_required: "not_required" };
 
+/** Réponse du serveur -> valeur du champ. */
+export const rawAnswer = value => value === true ? "yes" : value === false ? "no" : value ?? "";
+
 /** Questions à afficher : celles qui ne sont pas déjà posées ailleurs et dont la condition est remplie. */
 export const visibleQuestions = (pathway, answers) => (pathway?.questions ?? [])
   .filter(item => !item.derived && (!item.show_if || item.show_if.in.includes(parse(pathway, item.show_if.field, answers))));
@@ -34,11 +37,11 @@ export function criteriaRecap(pathway, answers) {
   });
 }
 
-export default function PathwayCriteria({ pathway, answers, onChange }) {
+export default function PathwayCriteria({ pathway, answers, onChange, hint }) {
   const set = key => event => onChange(key, event.target.value);
   return <fieldset className="application-section">
     <legend>{pathway.title}</legend>
-    <p className="hint">Critères vérifiés sur les pages officielles le {pathway.reviewed.split("-").reverse().join("/")}. Laissez vide si vous ne savez pas.</p>
+    <p className="hint">{hint ?? `Critères vérifiés sur les pages officielles le ${pathway.reviewed.split("-").reverse().join("/")}. Laissez vide si vous ne savez pas.`}</p>
     <div className="grid2">
       {visibleQuestions(pathway, answers).map(item => {
         const value = answers[item.key] ?? "";

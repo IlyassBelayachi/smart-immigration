@@ -44,8 +44,8 @@ export const api = {
   }),
   orchestrations: () => call("/orchestrate"),
   reviewRequest: (requestId) => call(`/orchestrate/requests/${requestId}`, { method: "POST" }),
-  resumeOrchestration: (id, approved, note, fields = []) => call(`/orchestrate/${id}/resume`, {
-    method: "POST", ...json({ approved, note, fields })
+  resumeOrchestration: (id, approved, note, fields = [], criteria = undefined) => call(`/orchestrate/${id}/resume`, {
+    method: "POST", ...json({ approved, note, fields, criteria })
   }),
   me: () => call("/auth/me"),
   register: (body) => call("/auth/register", { method: "POST", ...json(body) }),

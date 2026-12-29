@@ -64,7 +64,7 @@ def clean_criteria(motive: str, destination: str, profile: dict) -> dict:
     return clean_answers(pathway, profile.get("criteria") or {}) if pathway else {}
 
 
-def _assess(motive: str, destination: str, profile: dict) -> tuple[AssessmentReport | None, str]:
+def assess_request(motive: str, destination: str, profile: dict, today: date | None = None) -> tuple[AssessmentReport | None, str]:
     """Rapport des règles, ou la raison pour laquelle on s'abstient."""
     if (destination, motive) == ("CA", "study"):
         return assess(ApplicantProfile(**profile)), ""
@@ -80,7 +80,7 @@ def _assess(motive: str, destination: str, profile: dict) -> tuple[AssessmentRep
         answers["departure"] = date.fromisoformat(str(profile.get("departure"))).isoformat()
     except ValueError:
         answers.pop("departure", None)  # date absente ou illisible : les règles qui en dépendent restent UNKNOWN
-    return assess_pathway(pathway, answers), ""
+    return assess_pathway(pathway, answers, today), ""
 
 
 def recommend(motive: str, destination: str, profile: dict) -> dict:
@@ -90,7 +90,7 @@ def recommend(motive: str, destination: str, profile: dict) -> dict:
               if isinstance(value := profile.get(key), str) and value.strip()}
     context = {"provided_fields": values, "missing_fields": [label for label in fields.values() if label not in values],
                "suggestions": suggest(preferences) if destination == "ZZ" and isinstance(preferences, dict) else []}
-    report, reason = _assess(motive, destination, profile)
+    report, reason = assess_request(motive, destination, profile)
     if report is None:
         return {**context, "coverage": "not_covered", "summary": reason, "results": []}
     counts: dict[str, int] = {}

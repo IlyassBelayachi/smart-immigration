@@ -96,7 +96,7 @@ export default function Consultant() {
                 </details>
               )}
               <Recommendation rec={r.recommendation} />
-              {r.motive === "study" && r.destination === "CA" && (
+              {r.recommendation?.coverage === "full" && (
                 <DossierReview request={r} task={tasks.find((t) => t.request_id === r.id)} closed={closed} onChange={reload} />
               )}
               {r.decisions.map((d, i) => <p key={i} className="decision">{STATUS[d.decision]}. {d.reason}</p>)}
