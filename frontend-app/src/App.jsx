@@ -33,9 +33,10 @@ export default function App() {
         {user && (
           <span className="who">
             <span>{user.full_name}</span>
-            <button className="link" aria-pressed={knowledgeOpen} onClick={() => setKnowledgeOpen(open => !open)}>
+            {/* Le candidat a déjà l'onglet « Questions sur les règles » dans son espace. */}
+            {user.role === "consultant" && <button className="link" aria-pressed={knowledgeOpen} onClick={() => setKnowledgeOpen(open => !open)}>
               {knowledgeOpen ? "Retour à mon espace" : "Questions sur les démarches"}
-            </button>
+            </button>}
             <button className="link" onClick={logout}>Se déconnecter</button>
           </span>
         )}
@@ -48,7 +49,7 @@ export default function App() {
           ? <AuthScreen space={space} onLogin={setUser} onBack={() => setSpace(null)} />
           : <Home onChoose={setSpace} />)}
         {user && !inLink && <>
-          {knowledgeOpen && <Knowledge canEscalate={user.role === "candidate"} />}
+          {knowledgeOpen && <Knowledge />}
           <div hidden={knowledgeOpen}>
             {user.role === "consultant" && <Consultant />}
             {user.role === "candidate" && <Candidate user={user} onUser={setUser} />}
