@@ -1,0 +1,13 @@
+.week-nav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .6rem; margin: 1.2rem 0 .8rem; }
+.week { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .8rem; }
+.week section { display: grid; gap: .4rem; align-content: start; }
+.week h3 { font-size: .95rem; text-align: center; margin: 0 0 .2rem; }
+.week button { padding: .5rem .2rem; font-variant-numeric: tabular-nums; }
+.week button[aria-pressed="true"] { background: var(--rose); border-color: var(--rose); color: #fff; }
+.week button:disabled { background: #f5f3f7; border-color: transparent; text-decoration: line-through; }
+.appointment-card { background: var(--blush); border-radius: 16px; padding: 1.1rem 1.2rem; margin: 1rem 0; }
+.appointment-card h3::first-letter, .req h3::first-letter { text-transform: uppercase; }
+.payment { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 1rem; margin-bottom: .8rem; }
+.appointment-history { margin-top: 1.4rem; }
+.appointment-history summary { cursor: pointer; font-weight: 600; }
+@media (max-width: 720px) { .week { gap: .35rem; } .week button { font-size: .85rem; } .week h3 { font-size: .75rem; } }

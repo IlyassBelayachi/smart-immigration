@@ -101,5 +101,12 @@ export const api = {
   requestDocumentUrl: (requestId, id) => `/consultant/requests/${requestId}/documents/${id}`,
   originalPdfUrl: (id) => `/consultant/requests/${id}/original-pdf`,
   consultantRequests: () => call("/consultant/requests"),
+  appointmentSlots: (week) => call("/appointments/slots" + (week ? `?week=${week}` : "")),
+  myAppointments: () => call("/appointments/mine"),
+  bookAppointment: (starts_at, topic) => call("/appointments", { method: "POST", ...json({ starts_at, topic }) }),
+  payAppointment: (id, card) => call(`/appointments/${id}/pay`, { method: "POST", ...json({ card }) }),
+  cancelAppointment: (id) => call(`/appointments/${id}/cancel`, { method: "POST" }),
+  consultantAppointments: () => call("/consultant/appointments"),
+  cancelAsConsultant: (id, reason) => call(`/consultant/appointments/${id}/cancel`, { method: "POST", ...json({ reason }) }),
   decide: (id, body) => call(`/consultant/requests/${id}/decision`, { method: "POST", ...json(body) }),
 };

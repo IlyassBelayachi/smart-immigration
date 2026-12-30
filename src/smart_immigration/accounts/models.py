@@ -127,6 +127,27 @@ class Decision(Base):
     request: Mapped[ImmigrationRequest] = relationship(back_populates="decisions")
 
 
+class Appointment(Base):
+    """Rendez-vous d'une heure. `slot` = heure occupée, unique ; vidée à l'annulation, ce qui libère le créneau.
+
+    Sans paiement (`paid_at` vide), le créneau n'est gardé que jusqu'à `hold_until`.
+    """
+    __tablename__ = "appointments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime)  # heure locale, sans fuseau
+    slot: Mapped[datetime | None] = mapped_column(DateTime, unique=True, nullable=True)
+    topic: Mapped[str] = mapped_column(String(300))
+    amount_mad: Mapped[int] = mapped_column(Integer)
+    hold_until: Mapped[datetime] = mapped_column(DateTime)  # heure locale
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # heure locale
+    payment_ref: Mapped[str] = mapped_column(String(40), default="")
+    refunded: Mapped[bool] = mapped_column(Boolean, default=False)
+    cancelled_by: Mapped[str | None] = mapped_column(String(20), nullable=True)  # candidate | consultant | system
+    cancel_reason: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
+
+
 class OrchestrationTask(Base):
     """Tâche du chef d'orchestre : gardée en base pour survivre au redémarrage pendant la pause humaine."""
     __tablename__ = "orchestration_tasks"

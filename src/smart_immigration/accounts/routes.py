@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from ..knowledge.pathways import form_pathways
 from . import security
+from .appointments import router as appointments_router
 from .common import (DUMMY_HASH, audit, clean_cin, clean_passport, current_user, email_confirmation_required,  # noqa: F401
                      public, require, start_session)
 from .db import get_session
@@ -29,6 +30,7 @@ router = APIRouter(tags=["accounts"])
 router.include_router(signup_router)
 router.include_router(recovery_router)
 router.include_router(profile_router)
+router.include_router(appointments_router)
 
 
 # ---------- Authentification ----------
