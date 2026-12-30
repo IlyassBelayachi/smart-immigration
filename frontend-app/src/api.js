@@ -63,6 +63,8 @@ export const api = {
     form.set("file", file);
     return call("/profile/documents", { method: "POST", body: form });
   },
+  readPassport: (documentId) => call(`/profile/documents/${documentId}/passport`, { method: "POST" }),
+  savePassport: (number, expiry) => call("/profile/passport", { method: "PUT", ...json({ number, expiry }) }),
   deleteProfileDocument: (id) => call(`/profile/documents/${id}`, { method: "DELETE" }),
   profileDocumentUrl: (id) => `/profile/documents/${id}`,
   profileDocumentFile: async (item) => {

@@ -1,9 +1,9 @@
 """Tables de la base de données."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -76,6 +76,14 @@ class CandidateProfile(Base):
     __tablename__ = "candidate_profiles"
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
     values: Mapped[dict] = mapped_column(JSON, default=dict)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
+class CandidatePassport(Base):
+    """Date confirmée par le candidat. Table à part : une base déjà créée la reçoit sans migration. Numéro : users.passport_enc."""
+    __tablename__ = "candidate_passports"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    expiry: Mapped[date] = mapped_column(Date)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
 

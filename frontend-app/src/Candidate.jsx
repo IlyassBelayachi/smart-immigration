@@ -140,7 +140,7 @@ export default function Candidate({ user, onUser }) {
         if (f.application_date) p.application_date = f.application_date;
         if (f.transport_cost_cad !== "") p.transport_cost_cad = Number(f.transport_cost_cad);
       }
-      if (pathway) p.criteria = criteriaPayload(pathway, criteria, stayEnd);
+      if (pathway) p.criteria = criteriaPayload(pathway, answers, stayEnd);
       const body = { motive: f.motive, destination: f.destination, profile: p,
         profile_document_ids: attached.map(item => item.id), save_to_profile: keepAnswers && newAnswers.length > 0 };
       if (f.passport) body.passport = f.passport;
@@ -171,6 +171,9 @@ export default function Candidate({ user, onUser }) {
     : stages[step][1];
   const ca = f.motive === "study" && f.destination === "CA";
   const pathway = findPathway(formOptions?.pathways, f.motive, f.destination);
+  // La date confirmée dans le profil sert de réponse, sauf si le candidat a écrit autre chose dans cette demande.
+  const passportExpiry = saved?.passport.expiry;
+  const answers = passportExpiry ? { passport_expiry: passportExpiry, ...criteria } : criteria;
   const stayEnd = (details[f.motive === "visit" ? "visit_dates" : "study_dates"] ?? "").split(" / ")[1];
   const attached = (saved?.documents ?? []).filter(item => !excluded.includes(item.id));
   const newAnswers = recapDetails.filter(([key, , value]) => saved?.fields[key] && value !== saved.values[key]);
@@ -324,8 +327,12 @@ export default function Candidate({ user, onUser }) {
               </div>
               </fieldset>
             )}
-            {step === 2 && pathway && <PathwayCriteria pathway={pathway} answers={criteria}
+            {step === 2 && pathway && <PathwayCriteria pathway={pathway} answers={answers}
               onChange={(key, value) => setCriteria(current => ({ ...current, [key]: value }))} />}
+            {step === 2 && passportExpiry && answers.passport_expiry === passportExpiry
+              && pathway?.questions.some(item => item.key === "passport_expiry") && <p className="prefilled-note">
+              Date d’expiration du passeport reprise de votre profil. Vérifiez et corrigez si besoin.
+            </p>}
             {step === 2 && !pathway && !ca && f.destination !== "ZZ" && <p className="hint">
               Aucun critère automatique pour ce parcours. Votre demande peut être envoyée, le consultant vérifiera les règles officielles.
             </p>}
@@ -346,7 +353,7 @@ export default function Candidate({ user, onUser }) {
                 <div><dt>Motif et destination</dt><dd>{MOTIVES[f.motive]} · {COUNTRIES[f.destination]}</dd></div>
                 {f.project_description && <div><dt>Votre projet</dt><dd>{f.project_description}</dd></div>}
                 {recapDetails.map(([key, label, value]) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
-                {pathway && criteriaRecap(pathway, criteria).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                {pathway && criteriaRecap(pathway, answers).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
                 {ca && [
                   ["Niveau d’études", LEVELS[f.level_of_study]],
                   ["Lettre d’acceptation", f.has_letter_of_acceptance && (tri(f.has_letter_of_acceptance) ? "Oui" : "Non")],

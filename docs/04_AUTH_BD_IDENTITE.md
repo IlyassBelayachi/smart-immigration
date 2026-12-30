@@ -27,9 +27,10 @@ Création avec **code d'invitation** (pas de CIN, pas de vérification d'identit
 Le candidat remplit « Mon profil » une seule fois ; chaque nouvelle demande est préremplie, et il peut encore corriger avant l'envoi.
 - **Informations** : 14 champs qui restent vrais d'une demande à l'autre (nationalité, études, langues, expérience, financement…). La date de départ, la durée et le projet restent propres à chaque demande.
 - **Documents** : 15 au maximum, PDF / JPG / PNG, 5 Mo chacun. Le type est vérifié sur le contenu du fichier. Les catégories servent au rangement : ce n'est **pas** une liste officielle de pièces exigées.
+- **Passeport** : à l'ajout, `accounts/passport.py` lit le numéro et la date d'expiration dans les deux lignes de code en bas de la page, et vérifie leurs chiffres de contrôle (norme OACI 9303). Le candidat confirme avant l'enregistrement ; lecture douteuse = il saisit lui-même. La date préremplit ensuite les critères de la demande. Seuls les documents portant la mention « SPÉCIMEN » sont lus. Exemple fictif : `data/demo/passeport_specimen.pdf`.
 - **À l'envoi** : les documents cochés sont **copiés** dans la demande. Modifier le profil ensuite ne change pas une demande déjà envoyée. Le consultant voit seulement les documents joints, pas le profil.
 - Une réponse nouvelle ou corrigée dans une demande ne va dans le profil que si le candidat coche la case.
-- Code : `accounts/profile.py`, `frontend-app/src/Profile.jsx`, `tests/accounts/test_profile.py`. Trois nouvelles tables créées au démarrage, aucune ancienne table modifiée.
+- Code : `accounts/profile.py`, `frontend-app/src/Profile.jsx`, `tests/accounts/test_profile.py`. Quatre nouvelles tables créées au démarrage, aucune ancienne table modifiée.
 - Limite : réponses et documents ne sont pas chiffrés en base (comme les demandes) ; données fictives « SPÉCIMEN » uniquement.
 
 ## Champs obligatoires d'une demande
