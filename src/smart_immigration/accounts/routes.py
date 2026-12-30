@@ -17,11 +17,11 @@ from .appointments import router as appointments_router
 from .common import (DUMMY_HASH, audit, clean_cin, clean_passport, current_user, email_confirmation_required,  # noqa: F401
                      public, require, start_session)
 from .db import get_session
-from .models import Decision, ImmigrationRequest, RequestDocument, RequestPdf, User
+from .models import Decision, ImmigrationRequest, OrchestrationTask, RequestDocument, RequestPdf, User
 from .orientation import interview
 from .profile import (MAX_DOCUMENTS, clean_filename, clean_values, copy_documents, file_response, merge_into_profile,
                       router as profile_router, serialize_document)
-from .recommend import COMMON, BY_MOTIVE, clean_criteria, recommend, suggest
+from .recommend import COMMON, BY_MOTIVE, clean_criteria, compatibility, recommend, suggest
 from .recovery import router as recovery_router
 from .required import REQUIRED, missing_required
 from .stats import router as stats_router
@@ -341,12 +341,25 @@ class DecisionBody(BaseModel):
     reason: str = Field(min_length=3, max_length=2000)
 
 
+def confirmed_results(db: Session) -> dict[int, list[dict]]:
+    """Critères recalculés après une relecture validée par un consultant : {demande: résultats}. La plus récente gagne."""
+    tasks = db.scalars(select(OrchestrationTask).where(OrchestrationTask.status == "draft_ready").order_by(OrchestrationTask.decided_at))
+    return {task.state["request_id"]: task.report["dossier"]["assessment"]["results"] for task in tasks
+            if task.state.get("request_id") and (task.report or {}).get("dossier")}
+
+
+def for_consultant(r: ImmigrationRequest, confirmed: dict[int, list[dict]]) -> dict:
+    score = compatibility(confirmed.get(r.id) or (r.recommendation or {}).get("results") or [])
+    return {**serialize(r), "compatibility": {**score, "confirmed": r.id in confirmed} if score else None}
+
+
 @router.get("/consultant/requests")
 def consultant_list(status: str | None = None, user: User = Depends(require("consultant")), db: Session = Depends(get_session)):
     q = select(ImmigrationRequest).order_by(ImmigrationRequest.id)
     if status:
         q = q.where(ImmigrationRequest.status == status)
-    return [serialize(r) for r in db.scalars(q)]
+    confirmed = confirmed_results(db)
+    return [for_consultant(r, confirmed) for r in db.scalars(q)]
 
 
 @router.get("/consultant/requests/{request_id}/original-pdf")

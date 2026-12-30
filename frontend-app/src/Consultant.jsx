@@ -3,6 +3,7 @@ import { api } from "./api.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
 import { ConsultantAppointments } from "./Appointments.jsx";
+import Compatibility from "./Compatibility.jsx";
 import Dashboard from "./Dashboard.jsx";
 import DossierReview from "./DossierReview.jsx";
 import { QuestionsToReview, useOrchestrations } from "./QuestionReview.jsx";
@@ -68,6 +69,7 @@ export default function Consultant() {
           return (
             <article key={r.id} className="req">
               <h3>Demande {r.id} · {MOTIVES[r.motive]} · {COUNTRIES[r.destination] || r.destination} <span className={"status s-" + r.status}>{STATUS[r.status]}</span></h3>
+              <Compatibility score={r.compatibility} />
               <StatusTrack status={r.status} />
               {r.original_pdf && (
                 <p><a href={api.originalPdfUrl(r.id)}>Télécharger le PDF original · {r.original_pdf.filename}</a></p>
@@ -101,7 +103,7 @@ export default function Consultant() {
               )}
               <Recommendation rec={r.recommendation} />
               {r.recommendation?.coverage === "full" && (
-                <DossierReview request={r} task={tasks.find((t) => t.request_id === r.id)} closed={closed} onChange={reload} />
+                <DossierReview request={r} task={tasks.find((t) => t.request_id === r.id)} closed={closed} onChange={() => { reload(); load(); }} />
               )}
               {r.decisions.map((d, i) => <p key={i} className="decision">{STATUS[d.decision]}. {d.reason}</p>)}
               {!closed && (

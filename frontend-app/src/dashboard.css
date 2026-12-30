@@ -1,3 +1,10 @@
+/* Compatibilité d'une demande */
+.compat { margin: .2rem 0 .8rem; font-size: .95rem; }
+.compat p { margin: 0 0 .3rem; }
+.compat-fail { color: var(--red); font-weight: 700; }
+.compat-track { display: block; height: 8px; max-width: 22rem; border-radius: 4px; background: #f3d7df; overflow: hidden; margin-bottom: .3rem; }
+.compat-track span { display: block; height: 100%; background: var(--rose); border-radius: 4px; }
+
 /* Tableau de bord : une seule teinte, car tous les graphiques comptent la même chose */
 .tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; margin: 1rem 0 1.6rem; }
 .tiles div { background: var(--apricot); border-radius: 16px; padding: .8rem 1rem; }

@@ -46,6 +46,11 @@ Le candidat remplit « Mon profil » une seule fois ; chaque nouvelle demande es
 - Demandes par jour (30 jours), par mois (12 mois) et par année ; pays, motifs, états. Des comptages seulement, aucun nom (`accounts/stats.py`).
 - Demandes fictives pour la démo (PowerShell, à la racine) : `$env:DEMO_MODE = "1"; python scripts/create_demo_requests.py`. Pour les retirer : ajouter `--supprimer`. L'écran indique leur nombre. Leur répartition est inventée.
 
+## Compatibilité d'une demande
+- Critères remplis ÷ tous les critères du parcours, arrondi vers le bas. Une information manquante n'est pas comptée comme remplie. Les critères ont tous le même poids.
+- Ce n'est **pas** une chance d'acceptation : seule l'administration décide, et nous n'avons pas de données pour la prédire.
+- Calculée d'après les réponses du candidat, puis d'après les données confirmées après la relecture du consultant. Sans règle en code pour le parcours : « non évaluée ». Visible seulement par le consultant.
+
 ## Champs obligatoires d'une demande
 Liste dans `accounts/required.py`, utilisée par le formulaire (étoile rouge, étape bloquée) et revérifiée par le serveur (erreur 422 avec les champs manquants).
 - C'est **notre choix de formulaire**, pas une règle officielle d'immigration.

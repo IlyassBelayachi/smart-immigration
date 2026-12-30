@@ -83,6 +83,19 @@ def assess_request(motive: str, destination: str, profile: dict, today: date | N
     return assess_pathway(pathway, answers, today), ""
 
 
+def compatibility(results: list[dict]) -> dict | None:
+    """Part des critères officiels remplis d'après les réponses. Ce n'est PAS une chance d'acceptation : personne ne la connaît.
+
+    Une information manquante n'est pas comptée comme remplie. None = aucune règle en code pour ce parcours.
+    """
+    if not results:
+        return None
+    verdicts = [r["verdict"] for r in results]
+    met = verdicts.count("MEETS")
+    return {"met": met, "failed": verdicts.count("DOES_NOT_MEET"), "unknown": verdicts.count("UNKNOWN"),
+            "total": len(verdicts), "percent": 100 * met // len(verdicts)}  # arrondi vers le bas : 100 % = tout est rempli
+
+
 def recommend(motive: str, destination: str, profile: dict) -> dict:
     fields = COMMON | BY_MOTIVE.get(motive, {})
     preferences = profile.get("orientation")
