@@ -31,3 +31,21 @@ def read_scanned_pages(content: bytes, page_indexes: list[int]) -> dict[int, lis
     except (PdfiumError, RuntimeError) as error:
         raise ValueError("Impossible de lire les pages scannées de ce PDF.") from error
     return recognized
+
+
+def read_image(content: bytes, media_type: str) -> list[tuple[str, float]]:
+    from io import BytesIO
+
+    import numpy as np
+    from PIL import Image, ImageOps
+
+    try:
+        with _OCR_LOCK, Image.open(BytesIO(content), formats=("JPEG", "PNG")) as image:
+            if media_type != f"image/{image.format.lower()}" or image.width * image.height > 20_000_000:
+                raise ValueError("Type incorrect ou image de plus de 20 mégapixels.")
+            image.thumbnail((2200, 2200))
+            rgb = ImageOps.exif_transpose(image).convert("RGB")
+            lines, _ = _engine()(np.asarray(rgb)[:, :, ::-1].copy())
+    except (OSError, SyntaxError, RuntimeError, Image.DecompressionBombError) as error:
+        raise ValueError("Impossible de lire cette image.") from error
+    return [(line, float(score)) for _, line, score in (lines or [])]

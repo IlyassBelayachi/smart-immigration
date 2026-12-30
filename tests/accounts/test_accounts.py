@@ -331,3 +331,51 @@ def test_missing_face_models_give_503_and_no_account(client, tmp_path):
     app.dependency_overrides[get_identity_agent] = lambda: IdentityAgent(OpenCVFaceService(tmp_path), ocr=None)
     assert signup(client, "v@example.com").status_code == 503
     assert login(client, "v@example.com").status_code == 401
+
+
+def test_mixed_originals_and_consultant_review(client):
+    from io import BytesIO
+    from json import dumps
+    from PIL import Image, ImageDraw, ImageFont
+
+    def scan(fmt, lines):
+        image = Image.new("RGB", (1100, 500), "white")
+        ImageDraw.Draw(image).multiline_text((50, 50), lines, font=ImageFont.load_default(size=40),
+                                             fill="black", spacing=35)
+        buf = BytesIO()
+        image.save(buf, format=fmt)
+        return buf.getvalue()
+
+    verified_candidate(client)
+    files = [
+        ("admission.pdf", scan("PDF", "Nom: Lina Test\nProgramme: Master\nInstitution: Atlas"), "application/pdf"),
+        ("notes.txt", b"Student name = Lina Test\nStudy period: 2025\nInstitution: Atlas", "text/plain"),
+        ("bank.png", scan("PNG", "Montant: 45000\nDevise: CAD"), "image/png"),
+        ("bank2.jpg", scan("JPEG", "Montant: 35000\nDevise: CAD"), "image/jpeg"),
+    ]
+    readings = []
+    for name, content, media in files:
+        result = client.post("/dossier/documents/auto", content=content, headers={"Content-Type": media})
+        assert result.status_code == 200, (name, result.text)
+        readings.append(result.json())
+    assert [d["document_type"] for d in readings] == ["acceptance", "transcript", "financial", "financial"]
+    assert [d["fields"][1]["value"] for d in readings[2:]] == ["45000", "35000"]
+    payload = dumps({**STUDY, "profile": {**STUDY["profile"], "extracted_documents": readings}})
+    response = client.post("/requests/with-documents", data={"payload": payload}, files=[("files", f) for f in files])
+    assert response.status_code == 201, response.text
+    req = response.json()
+    consultant = TestClient(app)
+    register_consultant(consultant)
+    login(consultant, "cons@example.com")
+    for doc, original in zip(req["documents"], files, strict=True):
+        url = f"/consultant/requests/{req['id']}/documents/{doc['id']}"
+        assert client.get(url).status_code == 403
+        assert consultant.get(url).content == original[1]
+    task = consultant.post(f"/orchestrate/requests/{req['id']}").json()
+    docs = task["proposal"]["documents"]
+    assert len(docs) == 4
+    fields = [{k: f[k] for k in ("document_id", "field_name", "value")} for d in docs for f in d["fields"]]
+    done = consultant.post(f"/orchestrate/{task['task_id']}/resume",
+                           json={"approved": True, "note": "Vérifié", "fields": fields})
+    assert done.status_code == 200, done.text
+    assert "totaux différents" in done.text

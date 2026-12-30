@@ -65,8 +65,6 @@ def _day(yymmdd: str) -> date:
 def parse(lines: list[str], full_name: str = "", today: date | None = None) -> PassportReading:
     """Lit la MRZ dans du texte déjà reconnu. Refuse au moindre chiffre de contrôle faux."""
     plain = [_plain(line) for line in lines]
-    if not any("SPECIMEN" in re.sub(r"[^A-Z ]", "", line).split() for line in plain):
-        raise PassportError("Pour la démonstration, le passeport doit porter la mention SPÉCIMEN.")
     codes = [re.sub(r"[^A-Z0-9<]", "", line.replace("«", "<<").replace("‹", "<")) for line in plain]
     found = {(number.rstrip("<"), expiry) for code in codes for number, expiry in _checked(code)}
     if len(found) != 1:

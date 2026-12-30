@@ -62,10 +62,12 @@ def download_specimen(document_type: DocumentType, format: Literal["txt", "pdf"]
 
 
 @router.post("/dossier/documents/{document_type}", response_model=Specimen)
-async def read_specimen(document_type: DocumentType, request: Request) -> Specimen:
+async def read_specimen(document_type: DocumentType | Literal["auto"], request: Request) -> Specimen:
     media_type = request.headers.get("content-type", "").split(";", 1)[0].strip().lower()
-    if media_type not in {"application/pdf", "text/plain"}:
-        raise HTTPException(415, "Formats acceptés : PDF et texte UTF-8.")
+    from .documents import MEDIA_TYPES
+
+    if media_type not in MEDIA_TYPES:
+        raise HTTPException(415, "Formats acceptés : PDF, PNG, JPEG et texte UTF-8.")
     content = bytearray()
     async for chunk in request.stream():
         if len(content) + len(chunk) > MAX_BYTES:

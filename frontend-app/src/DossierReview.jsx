@@ -56,8 +56,9 @@ export default function DossierReview({ request, task, closed, onChange }) {
   const criteria = waiting ? task.proposal.criteria : [];
   const form = { title: "Réponses déclarées", questions: criteria.map(item => ({ ...item, derived: false })) };
   const currentAnswers = { ...Object.fromEntries(criteria.map(item => [item.key, rawAnswer(item.value)])), ...answers };
-  const valueOf = field => values[field.field_name] ?? field.value ?? "";
-  const declared = Object.fromEntries((request.profile?.extracted_document?.fields ?? []).map(f => [f.field_name, f.value]));
+  const keyOf = f => f.document_id + ":" + f.field_name;
+  const valueOf = field => values[keyOf(field)] ?? field.value ?? "";
+  const declared = request.profile?.extracted_documents ?? [request.profile?.extracted_document];
   const decide = approved => run(() => api.resumeOrchestration(task.task_id, approved, note,
     approved ? fields.map(f => ({ document_id: f.document_id, field_name: f.field_name, value: valueOf(f) })) : [],
     approved && criteria.length ? criteriaPayload(form, currentAnswers) : undefined));
@@ -68,14 +69,16 @@ export default function DossierReview({ request, task, closed, onChange }) {
       {error && <p className="error" role="alert">{error}</p>}
       {waiting && <div className="decide">
         <ul>{task.waiting.why.filter(reason => !task.proposal.dossier?.unproven?.includes(reason)).map(reason => <li key={reason}>{reason}</li>)}</ul>
-        {fields.length > 0 && <div className="grid2">
-          {fields.map(field => (
-            <label key={field.field_name}>{FIELD_LABELS[field.field_name] ?? field.field_name}{field.page ? ` · page ${field.page}` : ""}
-              <input value={valueOf(field)} maxLength={160} onChange={event => setValues({ ...values, [field.field_name]: event.target.value })} />
-              {declared[field.field_name] && declared[field.field_name] !== field.value && <small>Le candidat a indiqué : {declared[field.field_name]}</small>}
-            </label>
-          ))}
-        </div>}
+        {task.proposal.documents.map((doc, i) => <fieldset key={doc.document_id}>
+          <legend>{request.original_pdf?.filename ?? request.documents[i]?.filename ?? ("Pièce " + (i + 1))}</legend>
+          <div className="grid2">{doc.fields.map(field => {
+            const candidate = declared[i]?.fields.find(f => f.field_name === field.field_name)?.value;
+            return <label key={keyOf(field)}>{FIELD_LABELS[field.field_name] ?? field.field_name}{field.page ? ` · page ${field.page}` : ""}
+              <input value={valueOf(field)} maxLength={160} onChange={event => setValues({ ...values, [keyOf(field)]: event.target.value })} />
+              {candidate && candidate !== field.value && <small>Le candidat a indiqué : {candidate}</small>}
+            </label>;
+          })}</div>
+        </fieldset>)}
         {task.proposal.dossier && <Report dossier={task.proposal.dossier} />}
         {criteria.length > 0 && <PathwayCriteria pathway={form} answers={currentAnswers}
           hint="Comparez avec les documents joints, corrigez si besoin, puis relancez le calcul. Une réponse vidée redevient « information manquante »."

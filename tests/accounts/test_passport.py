@@ -22,7 +22,7 @@ TODAY = date(2027, 1, 6)
 
 
 def read(line_2=LINE_2, *before, name="SPÉCIMEN Candidat", today=TODAY):
-    return parse(["SPÉCIMEN", *before, LINE_1, line_2], name, today)
+    return parse([*before, LINE_1, line_2], name, today)
 
 
 def test_check_digit_follows_the_icao_example():
@@ -50,9 +50,9 @@ def test_any_wrong_digit_is_refused(position):
         read(LINE_2[:position] + wrong + LINE_2[position + 1:])
 
 
-def test_missing_lines_two_passports_or_no_specimen_mention_are_refused():
+def test_missing_lines_or_two_passports_are_refused():
     other = "L898902C36UTO7408122F1204159ZE184226B<<<<<10"
-    for lines in (["SPÉCIMEN"], ["SPÉCIMEN", LINE_2, other], [LINE_1, LINE_2]):
+    for lines in (["Passeport"], [LINE_2, other]):
         with pytest.raises(PassportError):
             parse(lines)
 

@@ -160,7 +160,7 @@ function Documents({ profile, onChange, onPassport }) {
 
   return <section>
     <h3>Mes documents</h3>
-    <p className="muted">PDF, JPG ou PNG, 5 Mo maximum. Pour la démonstration, n’envoyez que des documents fictifs « SPÉCIMEN ».</p>
+    <p className="muted">PDF, JPG ou PNG, 5 Mo maximum. N’ajoutez que vos propres documents.</p>
     {profile.documents.length === 0 && <p className="candidate-empty">Aucun document pour l’instant.</p>}
     <ul className="document-list">
       {profile.documents.map(item => <li key={item.id}>

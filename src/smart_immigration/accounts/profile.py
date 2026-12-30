@@ -31,11 +31,12 @@ REUSABLE_FIELDS = {key: _LABELS[key] for key in (
 )}
 # Catégories de rangement, pas une liste officielle de pièces exigées.
 DOCUMENT_KINDS = {
+    "acceptance": "Lettre d’acceptation",
     "passport": "Passeport", "photo": "Photo d’identité", "civil_status": "État civil", "cv": "CV",
     "diploma": "Diplôme", "transcript": "Relevé de notes", "language_test": "Test de langue",
     "work_certificate": "Attestation de travail", "financial": "Justificatif financier", "other": "Autre document",
 }
-DocumentKind = Literal["passport", "photo", "civil_status", "cv", "diploma", "transcript", "language_test",
+DocumentKind = Literal["acceptance", "passport", "photo", "civil_status", "cv", "diploma", "transcript", "language_test",
                        "work_certificate", "financial", "other"]
 MAX_VALUE = 1200
 MAX_DOCUMENTS = 15
