@@ -24,6 +24,7 @@ from .profile import (MAX_DOCUMENTS, clean_filename, clean_values, copy_document
 from .recommend import COMMON, BY_MOTIVE, clean_criteria, recommend, suggest
 from .recovery import router as recovery_router
 from .required import REQUIRED, missing_required
+from .stats import router as stats_router
 from .signup import get_identity_agent, router as signup_router  # noqa: F401  (get_identity_agent réexporté pour les tests)
 
 router = APIRouter(tags=["accounts"])
@@ -31,6 +32,7 @@ router.include_router(signup_router)
 router.include_router(recovery_router)
 router.include_router(profile_router)
 router.include_router(appointments_router)
+router.include_router(stats_router)
 
 
 # ---------- Authentification ----------

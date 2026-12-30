@@ -101,6 +101,7 @@ export const api = {
   requestDocumentUrl: (requestId, id) => `/consultant/requests/${requestId}/documents/${id}`,
   originalPdfUrl: (id) => `/consultant/requests/${id}/original-pdf`,
   consultantRequests: () => call("/consultant/requests"),
+  consultantStats: () => call("/consultant/stats"),
   appointmentSlots: (week) => call("/appointments/slots" + (week ? `?week=${week}` : "")),
   myAppointments: () => call("/appointments/mine"),
   bookAppointment: (starts_at, topic) => call("/appointments", { method: "POST", ...json({ starts_at, topic }) }),

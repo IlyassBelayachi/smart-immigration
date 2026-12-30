@@ -3,6 +3,7 @@ import { api } from "./api.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
 import { ConsultantAppointments } from "./Appointments.jsx";
+import Dashboard from "./Dashboard.jsx";
 import DossierReview from "./DossierReview.jsx";
 import { QuestionsToReview, useOrchestrations } from "./QuestionReview.jsx";
 import StatusTrack from "./StatusTrack.jsx";
@@ -43,13 +44,14 @@ export default function Consultant() {
       <h1>Demandes d'immigration</h1>
       <p className="muted">Les comptes sont vérifiés automatiquement. Ici, vous examinez les demandes et vous décidez.</p>
       <nav className="subnav" role="tablist">
-        {[["requests", "Demandes"], ["questions", `Questions à valider${waiting.length ? ` (${waiting.length})` : ""}`], ["appointments", "Rendez-vous"]].map(([k, v]) => (
+        {[["requests", "Demandes"], ["questions", `Questions à valider${waiting.length ? ` (${waiting.length})` : ""}`], ["appointments", "Rendez-vous"], ["stats", "Tableau de bord"]].map(([k, v]) => (
           <button key={k} role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => { setView(k); reload(); }}>{v}</button>
         ))}
       </nav>
       {tasksError && <p className="error" role="alert">{tasksError}</p>}
       {view === "questions" && <QuestionsToReview tasks={waiting} onDecided={reload} />}
       {view === "appointments" && <ConsultantAppointments />}
+      {view === "stats" && <Dashboard />}
       <div hidden={view !== "requests"}>
       <div className="counts" role="tablist">
         {FILTERS.map(([k, v]) => (

@@ -42,6 +42,10 @@ Le candidat remplit « Mon profil » une seule fois ; chaque nouvelle demande es
 - Limites : heures de l'ordinateur qui fait tourner l'application ; jours fériés non connus ; pas d'e-mail de rappel ni de lien vidéo.
 - Code : `accounts/appointments.py`, table `appointments`, `frontend-app/src/Appointments.jsx`, `tests/accounts/test_appointments.py`.
 
+## Tableau de bord du consultant
+- Demandes par jour (30 jours), par mois (12 mois) et par année ; pays, motifs, états. Des comptages seulement, aucun nom (`accounts/stats.py`).
+- Demandes fictives pour la démo (PowerShell, à la racine) : `$env:DEMO_MODE = "1"; python scripts/create_demo_requests.py`. Pour les retirer : ajouter `--supprimer`. L'écran indique leur nombre. Leur répartition est inventée.
+
 ## Champs obligatoires d'une demande
 Liste dans `accounts/required.py`, utilisée par le formulaire (étoile rouge, étape bloquée) et revérifiée par le serveur (erreur 422 avec les champs manquants).
 - C'est **notre choix de formulaire**, pas une règle officielle d'immigration.
