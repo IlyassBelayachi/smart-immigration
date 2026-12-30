@@ -1,9 +1,9 @@
 """Tables de la base de données."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
-from sqlalchemy import JSON, Boolean, DateTime, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy import JSON, Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from .db import Base
@@ -79,6 +79,14 @@ class CandidateProfile(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
 
 
+class CandidatePassport(Base):
+    """Date confirmée par le candidat. Table à part : une base déjà créée la reçoit sans migration. Numéro : users.passport_enc."""
+    __tablename__ = "candidate_passports"
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    expiry: Mapped[date] = mapped_column(Date)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now, onupdate=now)
+
+
 class ProfileDocument(Base):
     __tablename__ = "profile_documents"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -117,6 +125,27 @@ class Decision(Base):
     reason: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
     request: Mapped[ImmigrationRequest] = relationship(back_populates="decisions")
+
+
+class Appointment(Base):
+    """Rendez-vous d'une heure. `slot` = heure occupée, unique ; vidée à l'annulation, ce qui libère le créneau.
+
+    Sans paiement (`paid_at` vide), le créneau n'est gardé que jusqu'à `hold_until`.
+    """
+    __tablename__ = "appointments"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
+    starts_at: Mapped[datetime] = mapped_column(DateTime)  # heure locale, sans fuseau
+    slot: Mapped[datetime | None] = mapped_column(DateTime, unique=True, nullable=True)
+    topic: Mapped[str] = mapped_column(String(300))
+    amount_mad: Mapped[int] = mapped_column(Integer)
+    hold_until: Mapped[datetime] = mapped_column(DateTime)  # heure locale
+    paid_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)  # heure locale
+    payment_ref: Mapped[str] = mapped_column(String(40), default="")
+    refunded: Mapped[bool] = mapped_column(Boolean, default=False)
+    cancelled_by: Mapped[str | None] = mapped_column(String(20), nullable=True)  # candidate | consultant | system
+    cancel_reason: Mapped[str] = mapped_column(String(300), default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=now)
 
 
 class OrchestrationTask(Base):

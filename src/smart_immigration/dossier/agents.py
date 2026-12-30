@@ -1,13 +1,13 @@
 """Points d'entrée Dossier pour un orchestrateur utilisant AgentResult."""
 from ..schemas import AgentResult
-from .documents import MAX_BYTES, DocumentType, extract_fields
+from .documents import MAX_BYTES, MEDIA_TYPES, DocumentType, extract_fields
 from .routes import DossierRequest, get_dossier_report
 
 
 def read_document(task_id: str, content: bytes, kind: DocumentType, media_type: str) -> AgentResult:
     warnings = []
-    if not content or len(content) > MAX_BYTES or media_type not in {"text/plain", "application/pdf"}:
-        warnings.append("Fournissez un spécimen TXT ou PDF de 2 Mio maximum.")
+    if not content or len(content) > MAX_BYTES or media_type not in MEDIA_TYPES:
+        warnings.append("Fournissez un fichier TXT, PNG, JPEG ou PDF de 2 Mio maximum.")
     else:
         try:
             piece = extract_fields(content, kind, media_type)

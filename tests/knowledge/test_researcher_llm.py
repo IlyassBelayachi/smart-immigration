@@ -63,7 +63,7 @@ def ask(index, llm, question=FR, country="US"):
 
 
 def test_french_question_is_understood_and_answered_in_french(index):
-    assert not answer(index, FR, country="US").answered  # sans LLM : le corpus est en anglais
+    assert QUOTE in answer(index, FR, country="US").answer  # sans LLM : extrait officiel, en anglais
     r, trace, verdict = ask(index, FakeLLM())
     assert r.answered and re.fullmatch(re.escape(GOOD["text"]) + r" \[\d\]", r.answer) and r.question == FR
     assert trace["status"] == "written" and trace["model"] == "faux-llm"
@@ -151,7 +151,7 @@ def test_llm_abstains_when_passages_do_not_answer(index):
 
 def test_translation_that_loses_an_acronym_is_ignored(index):
     r, trace, _ = ask(index, FakeLLM(english="How much is the student fee?"))
-    assert trace["search_question"] is None and not r.answered
+    assert trace["search_question"] is None and "SEVIS" in r.evidence[0].excerpt  # la recherche sans LLM prend le relais
 
 
 def test_question_about_another_country_never_reaches_the_llm(index):
@@ -177,7 +177,7 @@ def test_controlled_route_uses_the_llm_and_plain_route_does_not(monkeypatch):
     client = TestClient(app)
     controlled = client.post("/ask/controlled", json={"question": FR, "country": "US"}).json()
     assert controlled["response"]["answer"].startswith("Les frais SEVIS")
-    assert not client.post("/ask", json={"question": FR, "country": "US"}).json()["answered"]
+    assert client.post("/ask", json={"question": FR, "country": "US"}).json()["answer"].startswith("The I-901")
     health = client.get("/health").json()
     assert (health["llm"], health["llm_status"]) == ("faux-llm", "ready")
 
@@ -188,9 +188,8 @@ def test_health_says_when_the_llm_is_off(monkeypatch):
     assert (health["llm"], health["llm_status"]) == (None, "off")
 
 
-def test_vague_question_works_with_the_llm_only(index):
+def test_vague_question_reaches_the_llm_with_the_right_passages(index):
     question = "liste moi les documents demandées"
-    assert not answer(index, question, country="FR").answered
     llm = FakeLLM(english="What documents are required?", synonyms=["papers", "forms"], answered=False, statements=())
     research(index, question, 3, "FR", llm=llm)
     assert llm.calls[-1][0] == "write" and "passport" in llm.calls[-1][1]
@@ -247,7 +246,7 @@ def test_llm_is_off_by_default_and_unknown_provider_is_refused(monkeypatch):
 
 def test_french_evaluation_separates_good_source_and_abstention(index):
     questions = [{"q": FR, "country": "US", "expect": "us-ice-i901-faq"}, {"q": FR, "country": "CA", "expect": None}]
-    assert evaluate_french(index, questions, None)["bonne source"] == "0/1"
+    assert evaluate_french(index, questions, None)["bonne source"] == "1/1"
     result = evaluate_french(index, questions, FakeLLM())
     assert result["bonne source"] == "1/1" and result["abstentions correctes"] == "1/1"
     assert result["reponses redigees par le LLM"] == 1

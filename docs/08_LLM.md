@@ -3,7 +3,7 @@
 Un **LLM** est un modèle qui comprend et écrit du texte. Dans ce projet, il aide **un seul agent, le Chercheur** (le RAG). Il est facultatif : sans lui, l'application marche comme avant.
 
 ## Pourquoi en ajouter un
-Le corpus officiel est en anglais. Sans LLM, une question en français ne trouve presque rien, et la réponse est un extrait en anglais.
+Le corpus officiel est en anglais. Sans LLM, un lexique retrouve la bonne page à partir d'une question en français (`docs/05`), mais la réponse reste un passage en anglais. Le LLM comprend mieux les formulations libres et rédige la réponse en français.
 
 ```
 question en français
@@ -40,6 +40,11 @@ L'écran prévient quand une phrase a été retirée, et indique toujours qu'un 
 
 **Ce qui peut encore passer :** une phrase au mauvais sens qui garde les bons chiffres, si la relecture du LLM ne la voit pas, ou une condition oubliée. C'est pourquoi le passage officiel reste affiché dessous.
 
+## La conversation
+Dans la discussion, le LLM peut aussi répondre à un message général (stress, conseils pour écrire une lettre). Ce texte n'a **pas de source**, et l'écran le dit. Le code le refuse s'il contient un chiffre, un lien, une promesse de résultat, ou une affirmation sur un visa, un pays ou une démarche : l'assistant répond alors qu'il n'a pas trouvé de page officielle. Ce filtre repère des mots, il n'est donc pas parfait.
+
+Politesse, aide et choix du pays sont gérés par du code : réponse immédiate, même sans LLM. Pour un message général, le LLM reçoit aussi les quatre derniers échanges de la discussion, jamais le profil ni les documents.
+
 ## Installer (Windows, PowerShell)
 1. Installer Ollama : <https://ollama.com/download>. C'est gratuit et sans compte.
 2. Télécharger le modèle (3,3 Go, une seule fois) :
@@ -56,6 +61,8 @@ L'écran prévient quand une phrase a été retirée, et indique toujours qu'un 
 
 La première question est plus lente, car le modèle se charge en mémoire. **Poser une question avant de commencer la démo.** Si Ollama est arrêté, l'application répond sans LLM.
 
+Une question déjà posée est **répondue tout de suite** : la réponse est gardée en mémoire jusqu'à l'arrêt du serveur, et relue par le Contrôleur à chaque fois. Avant la démo, posez donc une fois, mot pour mot, les questions prévues, avec le même pays et le même motif.
+
 Autres réglages : `LLM_MODEL`, `OLLAMA_URL`, `LLM_TIMEOUT` (90 secondes par appel par défaut).
 
 ## Pourquoi ce modèle
@@ -71,7 +78,7 @@ Essai du 23 décembre 2026, 7 questions, même code :
 `gemma4:31b-cloud` et `qwen3.5:cloud`, aussi présents sur le PC, ne sont **pas locaux** : la question part sur les serveurs d'Ollama et il faut Internet.
 
 ## Données
-Le LLM ne reçoit que la question et des passages officiels. Jamais le profil, la CIN ni les documents. Avec un modèle local, rien ne quitte l'ordinateur (à ne pas confondre avec les modèles `cloud`). Un candidat peut quand même écrire une information personnelle dans sa question.
+Le LLM ne reçoit que la question, des passages officiels et, pour un message général, les derniers échanges de la discussion. Jamais le profil, la CIN ni les documents. Avec un modèle local, rien ne quitte l'ordinateur (à ne pas confondre avec les modèles `cloud`). Un candidat peut quand même écrire une information personnelle dans sa question.
 
 ## Mesurer
 ```powershell
@@ -79,6 +86,8 @@ cd C:\Users\PC\smart-immigration\src
 $env:LLM_PROVIDER = "ollama"
 python -m smart_immigration.knowledge.evaluate --fr
 ```
+
+*Mesure faite avant l'ajout du lexique français (29 décembre) : la colonne « Sans LLM » a changé, voir `docs/05`. La colonne « Avec LLM » est à refaire sur le PC de la démo.*
 
 Résultat du 23 décembre 2026, corpus d'amorçage, recherche par mots-clés, `qwen3.5:4b-q4_K_M`, 14 questions écrites après les réglages (`held_out`) :
 

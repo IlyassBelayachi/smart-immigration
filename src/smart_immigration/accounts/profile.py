@@ -14,9 +14,11 @@ from sqlalchemy.orm import Session
 from .common import audit, require
 from .db import get_session
 from .models import CandidateProfile, ProfileDocument, RequestDocument, User
+from .passport import PassportReading, passport_summary, reading_or_422, router as passport_router
 from .recommend import BY_MOTIVE, COMMON
 
 router = APIRouter(tags=["profil"])
+router.include_router(passport_router)
 
 # Seulement les champs qui restent vrais d'une demande à l'autre (pas la date de départ, la durée, le projet...).
 # Les libellés viennent du formulaire de demande : un même champ porte le même nom aux deux endroits.
@@ -29,11 +31,12 @@ REUSABLE_FIELDS = {key: _LABELS[key] for key in (
 )}
 # Catégories de rangement, pas une liste officielle de pièces exigées.
 DOCUMENT_KINDS = {
+    "acceptance": "Lettre d’acceptation",
     "passport": "Passeport", "photo": "Photo d’identité", "civil_status": "État civil", "cv": "CV",
     "diploma": "Diplôme", "transcript": "Relevé de notes", "language_test": "Test de langue",
     "work_certificate": "Attestation de travail", "financial": "Justificatif financier", "other": "Autre document",
 }
-DocumentKind = Literal["passport", "photo", "civil_status", "cv", "diploma", "transcript", "language_test",
+DocumentKind = Literal["acceptance", "passport", "photo", "civil_status", "cv", "diploma", "transcript", "language_test",
                        "work_certificate", "financial", "other"]
 MAX_VALUE = 1200
 MAX_DOCUMENTS = 15
@@ -109,7 +112,7 @@ def get_profile(user: User = Depends(require("candidate")), db: Session = Depend
     saved = db.get(CandidateProfile, user.id)
     documents = db.scalars(select(ProfileDocument).where(ProfileDocument.user_id == user.id).order_by(ProfileDocument.id))
     return {"fields": REUSABLE_FIELDS, "values": saved.values if saved else {},
-            "document_kinds": DOCUMENT_KINDS, "documents": [serialize_document(d) for d in documents]}
+            "passport": passport_summary(db, user), "document_kinds": DOCUMENT_KINDS, "documents": [serialize_document(d) for d in documents]}
 
 
 class ReusableProfileBody(BaseModel):
@@ -155,6 +158,15 @@ def add_document(kind: DocumentKind = Form(), file: UploadFile = File(), user: U
 def download_document(document_id: int, user: User = Depends(require("candidate")), db: Session = Depends(get_session)):
     document = owned_document(db, user, document_id)
     return file_response(document.filename, document.media_type, document.content)
+
+
+@router.post("/profile/documents/{document_id}/passport", response_model=PassportReading)
+def read_document_as_passport(document_id: int, user: User = Depends(require("candidate")), db: Session = Depends(get_session)):
+    """Propose le numéro et la date lus. N'enregistre rien : le candidat confirme avec PUT /profile/passport."""
+    document = owned_document(db, user, document_id)
+    if document.kind != "passport":
+        raise HTTPException(422, "Ce document n'est pas rangé dans « Passeport ».")
+    return reading_or_422(document.content, document.media_type, user.full_name)
 
 
 @router.delete("/profile/documents/{document_id}", status_code=204)

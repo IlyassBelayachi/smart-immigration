@@ -27,10 +27,29 @@ Création avec **code d'invitation** (pas de CIN, pas de vérification d'identit
 Le candidat remplit « Mon profil » une seule fois ; chaque nouvelle demande est préremplie, et il peut encore corriger avant l'envoi.
 - **Informations** : 14 champs qui restent vrais d'une demande à l'autre (nationalité, études, langues, expérience, financement…). La date de départ, la durée et le projet restent propres à chaque demande.
 - **Documents** : 15 au maximum, PDF / JPG / PNG, 5 Mo chacun. Le type est vérifié sur le contenu du fichier. Les catégories servent au rangement : ce n'est **pas** une liste officielle de pièces exigées.
+- **Passeport** : à l'ajout, `accounts/passport.py` lit le numéro et la date d'expiration dans les deux lignes de code en bas de la page, et vérifie leurs chiffres de contrôle (norme OACI 9303). Le candidat confirme avant l'enregistrement ; lecture douteuse = il saisit lui-même. La date préremplit ensuite les critères de la demande. La mention « SPÉCIMEN » n'est plus exigée (décision du 30 décembre 2026). Exemple fictif : `data/demo/passeport_specimen.pdf`.
 - **À l'envoi** : les documents cochés sont **copiés** dans la demande. Modifier le profil ensuite ne change pas une demande déjà envoyée. Le consultant voit seulement les documents joints, pas le profil.
 - Une réponse nouvelle ou corrigée dans une demande ne va dans le profil que si le candidat coche la case.
-- Code : `accounts/profile.py`, `frontend-app/src/Profile.jsx`, `tests/accounts/test_profile.py`. Trois nouvelles tables créées au démarrage, aucune ancienne table modifiée.
-- Limite : réponses et documents ne sont pas chiffrés en base (comme les demandes) ; données fictives « SPÉCIMEN » uniquement.
+- Code : `accounts/profile.py`, `frontend-app/src/Profile.jsx`, `tests/accounts/test_profile.py`. Quatre nouvelles tables créées au démarrage, aucune ancienne table modifiée.
+- Limite : réponses et documents ne sont pas chiffrés en base (comme les demandes) . Un vrai document doit donc rester sur le PC de la démo, avec l'accord de la personne, et être supprimé ensuite. Aucun document réel dans le dépôt.
+
+## Rendez-vous payants avec un consultant
+- Une heure, du lundi au vendredi, 8h à 16h (dernier créneau : 15h), jusqu'à 60 jours à l'avance. Un seul agenda pour toute la plateforme.
+- Un créneau pris est indisponible pour les autres candidats. Une contrainte unique en base refuse deux réservations simultanées. L'écran ne dit jamais qui a réservé.
+- **300 DH** (tarif fixé par l'équipe, pas un frais officiel). Le créneau est gardé 15 minutes ; sans paiement, il redevient libre. Un seul rendez-vous à venir par candidat.
+- **Le paiement est simulé** (`accounts/payments.py`) : aucun argent débité, aucun numéro de carte demandé ni enregistré. Un vrai encaissement demande un contrat avec un prestataire de paiement.
+- Remboursement (simulé) si le consultant annule, ou si le candidat annule au moins 24 heures avant.
+- Limites : heures de l'ordinateur qui fait tourner l'application ; jours fériés non connus ; pas d'e-mail de rappel ni de lien vidéo.
+- Code : `accounts/appointments.py`, table `appointments`, `frontend-app/src/Appointments.jsx`, `tests/accounts/test_appointments.py`.
+
+## Tableau de bord du consultant
+- Demandes par jour (30 jours), par mois (12 mois) et par année ; pays, motifs, états. Des comptages seulement, aucun nom (`accounts/stats.py`).
+- Demandes fictives pour la démo (PowerShell, à la racine) : `$env:DEMO_MODE = "1"; python scripts/create_demo_requests.py`. Pour les retirer : ajouter `--supprimer`. L'écran indique leur nombre. Leur répartition est inventée.
+
+## Compatibilité d'une demande
+- Critères remplis ÷ tous les critères du parcours, arrondi vers le bas. Une information manquante n'est pas comptée comme remplie. Les critères ont tous le même poids.
+- Ce n'est **pas** une chance d'acceptation : seule l'administration décide, et nous n'avons pas de données pour la prédire.
+- Calculée d'après les réponses du candidat, puis d'après les données confirmées après la relecture du consultant. Sans règle en code pour le parcours : « non évaluée ». Visible seulement par le consultant.
 
 ## Champs obligatoires d'une demande
 Liste dans `accounts/required.py`, utilisée par le formulaire (étoile rouge, étape bloquée) et revérifiée par le serveur (erreur 422 avec les champs manquants).

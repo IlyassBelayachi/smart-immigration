@@ -7,6 +7,7 @@ import Recommendation from "./Recommendation.jsx";
 import Orientation from "./Orientation.jsx";
 import Knowledge from "./Knowledge.jsx";
 import PathwayCriteria, { criteriaPayload, criteriaRecap, findPathway } from "./PathwayCriteria.jsx";
+import { CandidateAppointments } from "./Appointments.jsx";
 import Profile from "./Profile.jsx";
 import StatusTrack from "./StatusTrack.jsx";
 import { useEnter, usePanelMotion } from "./usePanelMotion.js";
@@ -51,6 +52,12 @@ function prefill(details, previous, values) {
   return next;
 }
 
+const pieceLabels = {
+  candidate_name: "Nom du candidat", institution: "Établissement", program: "Programme",
+  start_date: "Date de début", end_date: "Date de fin", study_period: "Période d’études",
+  account_holder: "Titulaire du compte", amount: "Montant", currency: "Devise", issue_date: "Date d’émission",
+};
+
 const initialForm = { motive: "study", destination: "ZZ", passport: "", level_of_study: "", has_letter_of_acceptance: "",
     destination_province: "", family_size: "1", funds_available_cad: "", tuition_first_year_cad: "", application_date: "",
     transport_cost_cad: "", project_description: "" };
@@ -59,6 +66,7 @@ export default function Candidate({ user, onUser }) {
   const root = useRef(null);
   const stageTitle = useRef(null);
   const [tab, setTab] = useState("requests");
+  const [chatOpened, setChatOpened] = useState(false);
   const [requests, setRequests] = useState([]);
   const [saved, setSaved] = useState(null); // profil réutilisable : réponses et documents
   const [excluded, setExcluded] = useState([]); // documents du profil décochés pour cette demande
@@ -74,9 +82,8 @@ export default function Candidate({ user, onUser }) {
   const [interview, setInterview] = useState(null);
   const [orientation, setOrientation] = useState(null);
   const [reading, setReading] = useState(false);
-  const [documentKind, setDocumentKind] = useState("acceptance");
-  const [document, setDocument] = useState(null);
-  const [originalPdf, setOriginalPdf] = useState(null);
+  const [documentKind, setDocumentKind] = useState("auto");
+  const [pieces, setPieces] = useState([]);
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
   const load = () => api.myRequests().then(setRequests).catch((e) => setError(e.message));
@@ -120,7 +127,7 @@ export default function Candidate({ user, onUser }) {
     }
     setBusy(true);
     try {
-      const p = { project_description: f.project_description.trim(), ...(ca && document ? { extracted_document: document } : {}) };
+      const p = { project_description: f.project_description.trim() };
       for (const [key, , value] of recapDetails) {
         if (key !== "visit_dates") p[key] = value;
       }
@@ -139,13 +146,12 @@ export default function Candidate({ user, onUser }) {
         if (f.application_date) p.application_date = f.application_date;
         if (f.transport_cost_cad !== "") p.transport_cost_cad = Number(f.transport_cost_cad);
       }
-      if (pathway) p.criteria = criteriaPayload(pathway, criteria, stayEnd);
+      if (pathway) p.criteria = criteriaPayload(pathway, answers, stayEnd);
       const body = { motive: f.motive, destination: f.destination, profile: p,
-        profile_document_ids: attached.map(item => item.id), save_to_profile: keepAnswers && newAnswers.length > 0 };
+        profile_document_ids: attached.filter(item => !ca || !pieces.some(p => p.source === item.id)).map(item => item.id), save_to_profile: keepAnswers && newAnswers.length > 0 };
       if (f.passport) body.passport = f.passport;
-      await api.createRequest(body, ca && document ? originalPdf : null);
-      setDocument(null);
-      setOriginalPdf(null);
+      await api.createRequest(body, ca ? pieces : []);
+      setPieces([]);
       setDetails(prefilled.current);
       setCriteria({});
       setExcluded([]);
@@ -170,25 +176,33 @@ export default function Candidate({ user, onUser }) {
     : stages[step][1];
   const ca = f.motive === "study" && f.destination === "CA";
   const pathway = findPathway(formOptions?.pathways, f.motive, f.destination);
+  // La date confirmée dans le profil sert de réponse, sauf si le candidat a écrit autre chose dans cette demande.
+  const passportExpiry = saved?.passport.expiry;
+  const answers = passportExpiry ? { passport_expiry: passportExpiry, ...criteria } : criteria;
   const stayEnd = (details[f.motive === "visit" ? "visit_dates" : "study_dates"] ?? "").split(" / ")[1];
   const attached = (saved?.documents ?? []).filter(item => !excluded.includes(item.id));
   const newAnswers = recapDetails.filter(([key, , value]) => saved?.fields[key] && value !== saved.values[key]);
   const fromProfile = stepFields.filter(key => fields[key] && saved?.values[key] && details[key] === saved.values[key]);
-  // Relevé de notes et justificatif financier : le Lecteur de documents sait aussi les lire.
-  const readable = (saved?.documents ?? []).filter(item => item.kind === documentKind && item.media_type === "application/pdf");
+  const readable = (saved?.documents ?? []).filter(item =>
+    (documentKind === "auto" ? ["acceptance", "financial", "transcript"].includes(item.kind) : item.kind === documentKind)
+    && !pieces.some(p => p.source === item.id));
 
-  const readPiece = async getFile => {
+  const readFiles = async (files, source) => {
+    if (files.length + pieces.length > 6) return setError("Six pièces maximum à analyser par demande.");
     setReading(true);
-    setDocument(null);
-    setOriginalPdf(null);
     setError("");
-    try {
-      const file = await getFile();
-      setDocument(await api.readSpecimen(documentKind, file));
-      if (file.name.toLowerCase().endsWith(".pdf")) setOriginalPdf(file);
+    const errors = [];
+    for (const item of files) {
+      try {
+        const file = source ? await api.profileDocumentFile(item) : item;
+        if (file.size > 2097152) throw new Error("Le fichier dépasse 2 Mio.");
+        const result = await api.readSpecimen(documentKind, file);
+        if (!result.fields.some(f => f.value?.trim())) throw new Error("Aucun champ reconnu. Vérifiez le type de pièce.");
+        setPieces(prev => [...prev, { file, result, source }]);
+      } catch (err) { errors.push((item.name ?? item.filename) + " · " + err.message); }
     }
-    catch (err) { setError(err.message); }
-    finally { setReading(false); }
+    setError(errors.join(" · "));
+    setReading(false);
   };
 
   return (
@@ -199,8 +213,8 @@ export default function Candidate({ user, onUser }) {
       </div>
 
       <nav className="subnav" role="tablist">
-        {[["requests", `Mes demandes${requests.length ? ` (${requests.length})` : ""}`], ["new", "Nouvelle demande"], ["orientation", "Choisir une destination"], ["assistant", "Questions sur les règles"], ["profile", "Mon profil"]].map(([k, v]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{v}</button>
+        {[["requests", `Mes demandes${requests.length ? ` (${requests.length})` : ""}`], ["new", "Nouvelle demande"], ["orientation", "Choisir une destination"], ["assistant", "Questions sur les règles"], ["appointments", "Rendez-vous"], ["profile", "Mon profil"]].map(([k, v]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "on" : ""} onClick={() => { setTab(k); if (k === "assistant") setChatOpened(true); }}>{v}</button>
         ))}
       </nav>
 
@@ -212,7 +226,11 @@ export default function Candidate({ user, onUser }) {
           setF(current => ({ ...current, destination, motive, project_description: [current.project_description, extra].filter(Boolean).join("\n").slice(0, 2500) }));
           setTab("new");
         }} />}
-        {tab === "assistant" && <Knowledge suggestedCountry={f.destination} embedded canEscalate />}
+        {/* Gardé ouvert une fois affiché : changer d'onglet ne doit pas effacer la conversation. */}
+        {(chatOpened || tab === "assistant") && <div hidden={tab !== "assistant"}>
+          <Knowledge suggestedCountry={f.destination} embedded canEscalate />
+        </div>}
+        {tab === "appointments" && <CandidateAppointments />}
         {tab === "requests" && (
           <>
             <h2>Mes demandes</h2>
@@ -320,8 +338,12 @@ export default function Candidate({ user, onUser }) {
               </div>
               </fieldset>
             )}
-            {step === 2 && pathway && <PathwayCriteria pathway={pathway} answers={criteria}
+            {step === 2 && pathway && <PathwayCriteria pathway={pathway} answers={answers}
               onChange={(key, value) => setCriteria(current => ({ ...current, [key]: value }))} />}
+            {step === 2 && passportExpiry && answers.passport_expiry === passportExpiry
+              && pathway?.questions.some(item => item.key === "passport_expiry") && <p className="prefilled-note">
+              Date d’expiration du passeport reprise de votre profil. Vérifiez et corrigez si besoin.
+            </p>}
             {step === 2 && !pathway && !ca && f.destination !== "ZZ" && <p className="hint">
               Aucun critère automatique pour ce parcours. Votre demande peut être envoyée, le consultant vérifiera les règles officielles.
             </p>}
@@ -342,7 +364,7 @@ export default function Candidate({ user, onUser }) {
                 <div><dt>Motif et destination</dt><dd>{MOTIVES[f.motive]} · {COUNTRIES[f.destination]}</dd></div>
                 {f.project_description && <div><dt>Votre projet</dt><dd>{f.project_description}</dd></div>}
                 {recapDetails.map(([key, label, value]) => <div key={key}><dt>{label}</dt><dd>{value}</dd></div>)}
-                {pathway && criteriaRecap(pathway, criteria).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+                {pathway && criteriaRecap(pathway, answers).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
                 {ca && [
                   ["Niveau d’études", LEVELS[f.level_of_study]],
                   ["Lettre d’acceptation", f.has_letter_of_acceptance && (tri(f.has_letter_of_acceptance) ? "Oui" : "Non")],
@@ -371,39 +393,37 @@ export default function Candidate({ user, onUser }) {
               <span>Garder dans mon profil pour mes prochaines demandes : {newAnswers.map(([, label]) => label.toLowerCase()).join(", ")}</span>
             </label>}
             {ca && <fieldset className="application-section application-documents">
-              <legend>Lire une pièce fictive</legend>
-              <label>Type de pièce
-                <select value={documentKind} onChange={event => setDocumentKind(event.target.value)} disabled={reading}>
+              <legend>Analyser mes documents · {pieces.length}/6</legend>
+              <p>PDF, TXT, PNG ou JPEG · 2 Mio par fichier · 10 pages par PDF. Chaque original analysé sera joint à la demande.
+                Vérifiez les données avant l’envoi.</p>
+              <label>Type des prochains fichiers
+                <select value={documentKind} onChange={event => setDocumentKind(event.target.value)} disabled={reading || busy}>
+                  <option value="auto">Détection automatique · lot mixte</option>
                   <option value="acceptance">Lettre d’acceptation</option><option value="transcript">Relevé de notes</option>
                   <option value="financial">Justificatif financier</option>
                 </select>
               </label>
-              <p><a href={`/dossier/specimens/${documentKind}?format=pdf`}>Télécharger un spécimen PDF</a></p>
-              <label>Spécimen PDF ou TXT
-                <input type="file" accept=".pdf,.txt" disabled={reading} onChange={event => {
-                  const file = event.target.files[0];
-                  event.target.value = "";
-                  if (file) readPiece(() => file);
-                }} />
+              {documentKind !== "auto" && <p><a href={`/dossier/specimens/${documentKind}?format=pdf`}>Télécharger un exemple PDF</a></p>}
+              <label>Choisir un ou plusieurs documents
+                <input type="file" multiple accept=".pdf,.txt,.png,.jpg,.jpeg" disabled={reading || busy || pieces.length >= 6}
+                  onChange={event => { const files = Array.from(event.target.files); event.target.value = ""; readFiles(files); }} />
               </label>
-              {readable.map(item => <button key={item.id} type="button" disabled={reading}
-                onClick={() => readPiece(() => api.profileDocumentFile(item))}>Lire « {item.filename} » de mon profil</button>)}
-              {reading && <p role="status">Lecture de la pièce…</p>}
-              {document && <>
-                {originalPdf && <p>PDF original joint au dossier · {originalPdf.name}</p>}
-                {document.fields.map((field, index) => <label key={field.field_name}>
-                  {field.field_name.replaceAll("_", " ")}{field.page ? ` · page ${field.page}` : ""}
+              {readable.map(item => <button key={item.id} type="button" disabled={reading || busy}
+                onClick={() => readFiles([item], item.id)}>Lire « {item.filename} » de mon profil</button>)}
+              {reading && <p role="status">Lecture des documents en cours…</p>}
+              {pieces.map(({ file, result }, i) => <fieldset key={result.document_id} disabled={busy || reading}>
+                <legend>{file.name} · {{ acceptance: "Admission", transcript: "Relevé", financial: "Finances" }[result.document_type]}</legend>
+                <p>{result.fields.filter(f => f.value?.trim()).length} champs renseignés sur {result.fields.length}</p>
+                <div className="grid2">{result.fields.map((field, j) => <label key={field.field_name}>
+                  {pieceLabels[field.field_name]}{field.page ? ` · page ${field.page}` : ""}{!field.value?.trim() && " · à compléter"}
                   <input value={field.value ?? ""} maxLength={160} onChange={event => {
                     const value = event.target.value;
-                    setDocument(current => ({ ...current, fields: current.fields.map((entry, i) =>
-                      i === index ? { ...entry, value, reviewed_by_human: false } : entry) }));
+                    setPieces(prev => prev.map((p, n) => n !== i ? p : { ...p, result: { ...p.result,
+                      fields: p.result.fields.map((f, m) => m === j ? { ...f, value } : f) } }));
                   }} />
-                </label>)}
-                <button type="button" onClick={() => {
-                  setDocument(null);
-                  setOriginalPdf(null);
-                }}>Retirer la pièce lue</button>
-              </>}
+                </label>)}</div>
+                <button type="button" onClick={() => setPieces(prev => prev.filter((_, n) => n !== i))}>Retirer de l’analyse</button>
+              </fieldset>)}
             </fieldset>}
             <label>Numéro de passeport <small>facultatif, vous pouvez l'ajouter plus tard</small>
               <input value={f.passport} onChange={set("passport")} placeholder={user.has_passport ? "Déjà enregistré" : ""} />
@@ -411,7 +431,7 @@ export default function Candidate({ user, onUser }) {
             </>}
             {error && <p className="error" role="alert">{error}</p>}
             <div className="row application-actions">
-              {step > 0 && <button type="button" disabled={busy} onClick={() => { setError(""); setStep(step - 1); }}>Précédent</button>}
+              {step > 0 && <button type="button" disabled={busy || reading} onClick={() => { setError(""); setStep(step - 1); }}>Précédent</button>}
               <button className="primary" disabled={busy || reading || !formOptions}>
                 {busy ? "Envoi…" : step < stages.length - 1 ? "Continuer" : "Envoyer au consultant"}
               </button>

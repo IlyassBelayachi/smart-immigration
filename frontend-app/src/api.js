@@ -34,18 +34,26 @@ const json = (body) => ({
   body: JSON.stringify(body),
 });
 
+function readerFile(file) {
+  const type = { pdf: "application/pdf", txt: "text/plain", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png" }[file.name.split(".").pop().toLowerCase()];
+  return new File([file], file.name, { type: type || file.type });
+}
+
 export const api = {
   knowledgeHealth: () => call("/health"),
   askControlled: (question, country, pathway) => call("/ask/controlled", {
     method: "POST", ...json({ question, country, pathway: pathway || null })
+  }),
+  chat: (message, country, pathway, history) => call("/chat", {
+    method: "POST", ...json({ message, country: country || null, pathway: pathway || null, history })
   }),
   askConsultant: (question, country, pathway) => call("/orchestrate", {
     method: "POST", ...json({ question, country, pathway: pathway || null })
   }),
   orchestrations: () => call("/orchestrate"),
   reviewRequest: (requestId) => call(`/orchestrate/requests/${requestId}`, { method: "POST" }),
-  resumeOrchestration: (id, approved, note, fields = []) => call(`/orchestrate/${id}/resume`, {
-    method: "POST", ...json({ approved, note, fields })
+  resumeOrchestration: (id, approved, note, fields = [], criteria = undefined) => call(`/orchestrate/${id}/resume`, {
+    method: "POST", ...json({ approved, note, fields, criteria })
   }),
   me: () => call("/auth/me"),
   register: (body) => call("/auth/register", { method: "POST", ...json(body) }),
@@ -60,12 +68,14 @@ export const api = {
     form.set("file", file);
     return call("/profile/documents", { method: "POST", body: form });
   },
+  readPassport: (documentId) => call(`/profile/documents/${documentId}/passport`, { method: "POST" }),
+  savePassport: (number, expiry) => call("/profile/passport", { method: "PUT", ...json({ number, expiry }) }),
   deleteProfileDocument: (id) => call(`/profile/documents/${id}`, { method: "DELETE" }),
   profileDocumentUrl: (id) => `/profile/documents/${id}`,
   profileDocumentFile: async (item) => {
     const res = await fetch(`/profile/documents/${item.id}`, { credentials: "same-origin" });
     if (!res.ok) throw new Error("Ce document n’est plus disponible dans votre profil.");
-    return new File([await res.blob()], item.filename.toLowerCase().endsWith(".pdf") ? item.filename : `${item.filename}.pdf`, { type: item.media_type });
+    return new File([await res.blob()], item.filename, { type: item.media_type });
   },
   challenge: () => call("/auth/signup/challenge"),
   signup: (form) => call("/auth/signup", { method: "POST", body: form }),
@@ -78,18 +88,26 @@ export const api = {
   orientation: (answers) => call("/requests/orientation", { method: "POST", ...json(answers) }),
   interview: (answers, confirmed = false) => call("/requests/orientation/interview", { method: "POST", ...json({ answers, confirmed }) }),
   readSpecimen: (kind, file) => call(`/dossier/documents/${kind}`, {
-    method: "POST", headers: { "Content-Type": file.name.toLowerCase().endsWith(".pdf") ? "application/pdf" : "text/plain" }, body: file
+    method: "POST", body: readerFile(file)
   }),
   supplement: (id, message) => call(`/requests/${id}/supplement`, { method: "POST", ...json({ message }) }),
-  createRequest: (body, originalPdf) => {
-    if (!originalPdf) return call("/requests", { method: "POST", ...json(body) });
+  createRequest: (body, pieces) => {
+    if (!pieces?.length) return call("/requests", { method: "POST", ...json(body) });
     const form = new FormData();
-    form.set("payload", JSON.stringify(body));
-    form.set("pdf", new Blob([originalPdf], { type: "application/pdf" }), originalPdf.name);
-    return call("/requests/with-pdf", { method: "POST", body: form });
+    form.set("payload", JSON.stringify({ ...body, profile: { ...body.profile, extracted_documents: pieces.map(p => p.result) } }));
+    pieces.forEach(p => form.append("files", readerFile(p.file)));
+    return call("/requests/with-documents", { method: "POST", body: form });
   },
   requestDocumentUrl: (requestId, id) => `/consultant/requests/${requestId}/documents/${id}`,
   originalPdfUrl: (id) => `/consultant/requests/${id}/original-pdf`,
   consultantRequests: () => call("/consultant/requests"),
+  consultantStats: () => call("/consultant/stats"),
+  appointmentSlots: (week) => call("/appointments/slots" + (week ? `?week=${week}` : "")),
+  myAppointments: () => call("/appointments/mine"),
+  bookAppointment: (starts_at, topic) => call("/appointments", { method: "POST", ...json({ starts_at, topic }) }),
+  payAppointment: (id, card) => call(`/appointments/${id}/pay`, { method: "POST", ...json({ card }) }),
+  cancelAppointment: (id) => call(`/appointments/${id}/cancel`, { method: "POST" }),
+  consultantAppointments: () => call("/consultant/appointments"),
+  cancelAsConsultant: (id, reason) => call(`/consultant/appointments/${id}/cancel`, { method: "POST", ...json({ reason }) }),
   decide: (id, body) => call(`/consultant/requests/${id}/decision`, { method: "POST", ...json(body) }),
 };

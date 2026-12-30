@@ -1,4 +1,4 @@
-"""Lecture et comparaison des pièces fictives de la démonstration."""
+"""Lecture et comparaison des pièces du dossier."""
 from __future__ import annotations
 
 import re
@@ -17,6 +17,16 @@ from ..schemas import ApplicantProfile, ExtractedField
 DocumentType = Literal["acceptance", "transcript", "financial"]
 MAX_BYTES = 2 * 1024 * 1024
 MAX_PAGES = 10
+MEDIA_TYPES = {"text/plain", "application/pdf", "image/jpeg", "image/png"}
+ALIASES = {
+    "nom complet": "nom", "nom du candidat": "nom", "student name": "nom", "full name": "nom",
+    "institution": "etablissement", "university": "etablissement", "universite": "etablissement",
+    "program": "programme", "programme d'etudes": "programme", "start date": "date de debut",
+    "end date": "date de fin", "study period": "periode d'etudes", "academic year": "periode d'etudes",
+    "annee universitaire": "periode d'etudes", "account holder": "titulaire", "titulaire du compte": "titulaire",
+    "amount": "montant", "balance": "montant", "solde": "montant", "solde disponible": "montant",
+    "currency": "devise", "issue date": "date d'emission", "date of issue": "date d'emission",
+}
 
 # Les libellés sont ceux des trois spécimens fournis avec la démo.
 DOCUMENT_FIELDS = {
@@ -62,7 +72,13 @@ def _normalize(value: str) -> str:
 
 
 def _read_pages(content: bytes, media_type: str) -> list[list[tuple[str, float | None]]]:
+    if media_type in {"image/jpeg", "image/png"}:
+        from .ocr import read_image
+
+        return [read_image(content, media_type)]
     if media_type == "text/plain":
+        if b"\x00" in content:
+            raise ValueError("Texte UTF-8 attendu.")
         try:
             return [[(line, None) for line in content.decode("utf-8-sig").splitlines()]]
         except UnicodeDecodeError as error:
@@ -89,19 +105,28 @@ def _read_pages(content: bytes, media_type: str) -> list[list[tuple[str, float |
     return [scanned.get(index, [(line, None) for line in text.splitlines()]) for index, text in enumerate(pages)]
 
 
-def extract_fields(content: bytes, document_type: DocumentType, media_type: str) -> Specimen:
+def extract_fields(content: bytes, document_type: DocumentType | Literal["auto"], media_type: str) -> Specimen:
     pages = _read_pages(content, media_type)
-    if not any(_normalize(line) == "specimen" for page in pages for line, _ in page):
-        raise ValueError("Le document doit comporter la mention SPÉCIMEN sur une ligne dédiée.")
-
     document_id = uuid4().hex
     candidates: dict[str, list[tuple[int, str, float | None]]] = {}
     for page_number, page in enumerate(pages, start=1):
         for line, confidence in page:
-            label, separator, value = line.replace("：", ":").partition(":")
-            value = value.strip()
-            if separator and 0 < len(value) <= 160:
-                candidates.setdefault(_normalize(label), []).append((page_number, value, confidence))
+            parts = re.split(r"\s*[:：=]\s*|\s+[-–—]\s+|\t+", line.strip(), maxsplit=1)
+            if len(parts) != 2 or not 0 < len(parts[1]) <= 160:
+                continue
+            label, value = _normalize(parts[0]), parts[1]
+            key = ALIASES.get(label, label)
+            if key == "montant" and (m := re.fullmatch(r"([\d ,.]+)\s*([A-Z]{3})", value)):
+                value = m[1].strip()
+                candidates.setdefault("devise", []).append((page_number, m[2], confidence))
+            candidates.setdefault(key, []).append((page_number, value, confidence))
+
+    if document_type == "auto":
+        scores = {kind: sum(_normalize(label) in candidates for label in labels.values())
+                  for kind, labels in DOCUMENT_FIELDS.items()}
+        document_type = max(scores, key=scores.get)
+        if scores[document_type] == 0 or list(scores.values()).count(scores[document_type]) > 1:
+            raise ValueError("Type incertain. Sélectionnez le type de pièce puis réessayez.")
 
     fields = []
     for name, label in DOCUMENT_FIELDS[document_type].items():

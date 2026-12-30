@@ -8,7 +8,7 @@ from sqlalchemy.orm import Session
 from smart_immigration import orchestrator
 from smart_immigration.accounts import db as dbm
 from smart_immigration.accounts import security
-from smart_immigration.accounts.models import AuditLog, ImmigrationRequest, OrchestrationTask, RequestPdf, User
+from smart_immigration.accounts.models import AuditLog, ImmigrationRequest, OrchestrationTask, RequestDocument, RequestPdf, User
 from smart_immigration.api import app
 from smart_immigration.knowledge.controller import Verdict
 from smart_immigration.orchestrator import resume, start
@@ -279,7 +279,80 @@ def test_only_a_consultant_can_run_agents_on_a_covered_request(clients, db, peop
     request_id = add_request(db, people["cand"], {})
     assert clients["cand"].post(f"/orchestrate/requests/{request_id}").status_code == 403
     assert clients["cons"].post("/orchestrate/requests/9999").status_code == 404
-    other = add_request(db, people["cand"], {}, kind=None, destination="FR")
-    assert clients["cons"].post(f"/orchestrate/requests/{other}").status_code == 422
+    other = add_request(db, people["cand"], {"nationality": "Maroc"}, kind=None, destination="BE")
+    refused = clients["cons"].post(f"/orchestrate/requests/{other}")  # aucun parcours code : pas de verdict invente
+    assert refused.status_code == 422 and "indéterminée" in refused.json()["detail"]
+    foreign = add_request(db, people["cand"], {"nationality": "Algérie"}, kind=None, destination="FR")
+    assert "marocains" in clients["cons"].post(f"/orchestrate/requests/{foreign}").json()["detail"]
     clients["cons"].post(f"/orchestrate/requests/{request_id}")
     assert clients["cand"].get("/orchestrate").json() == []  # la relecture reste chez le consultant
+
+
+# ---------- Les autres parcours (data/pathways) ----------
+FRANCE = {"nationality": "Maroc", "departure": "2027-09-01", "project_description": "texte personnel",
+          "criteria": {"is_adult": True, "fr_funds_monthly": 900, "fr_passport_conditions": True}}
+
+
+def verdicts(dossier):
+    return {r["rule_id"]: r["verdict"] for r in dossier["assessment"]["results"]}
+
+
+def run_on(clients, request_id):
+    r = clients["cons"].post(f"/orchestrate/requests/{request_id}")
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_agents_review_a_request_for_france(clients, db, people):
+    request_id = add_request(db, people["cand"], FRANCE, kind=None, destination="FR")
+    request = db.get(ImmigrationRequest, request_id)
+    request.documents.append(RequestDocument(kind="passport", filename="specimen.pdf", media_type="application/pdf", content=b"%PDF-"))
+    db.commit()
+    task = run_on(clients, request_id)
+    assert task["status"] == "waiting_for_human" and [a["agent"] for a in task["waiting"]["agents"]] == ["dossier.checker"]
+    assert verdicts(task["proposal"]["dossier"])["FR-ST-06"] == "MEETS"
+    [missing] = task["proposal"]["dossier"]["unproven"]  # le passeport est joint, pas la preuve des ressources
+    assert missing.startswith("Ressources mensuelles") and missing in task["waiting"]["why"]
+    form = {q["key"]: q["value"] for q in task["proposal"]["criteria"]}
+    assert form["fr_funds_monthly"] == 900 and form["accommodation_proof"] is None and "departure" not in form
+    db.expire_all()
+    assert "texte personnel" not in str(db.get(OrchestrationTask, task["task_id"]).state)
+
+
+def test_consultant_correction_recomputes_the_criteria(clients, db, people):
+    task = run_on(clients, add_request(db, people["cand"], FRANCE, kind=None, destination="FR"))
+    path = f"/orchestrate/{task['task_id']}/resume"
+    invalid = {"approved": True, "note": "essai", "criteria": {"fr_funds_monthly": "beaucoup"}}
+    assert clients["cons"].post(path, json=invalid).status_code == 422  # la tache reste ouverte
+    done = clients["cons"].post(path, json={"approved": True, "note": "Relevé bancaire lu.",
+                                            "criteria": {"fr_funds_monthly": 400, "accommodation_proof": True}}).json()
+    found = verdicts(done["report"]["dossier"])
+    assert (found["FR-ST-06"], found["FR-ST-07"], found["FR-ST-01"]) == ("DOES_NOT_MEET", "MEETS", "UNKNOWN")
+    assert done["status"] == "draft_ready"
+    assert db.scalars(select(ImmigrationRequest)).one().status == "awaiting_review"  # la decision reste une action a part
+
+
+def test_rejected_review_keeps_the_first_calculation(clients, db, people):
+    task = run_on(clients, add_request(db, people["cand"], FRANCE, kind=None, destination="FR"))
+    done = clients["cons"].post(f"/orchestrate/{task['task_id']}/resume", json={
+        "approved": False, "note": "À refaire.", "criteria": {"fr_funds_monthly": 1}}).json()
+    assert done["status"] == "rejected_by_human" and verdicts(done["report"]["dossier"])["FR-ST-06"] == "MEETS"
+
+
+def test_criteria_are_refused_on_a_question(clients):
+    task = clients["cand"].post("/orchestrate", json=JAPAN).json()["task_id"]
+    r = clients["cons"].post(f"/orchestrate/{task}/resume", json={"approved": True, "note": "essai", "criteria": {}})
+    assert r.status_code == 422
+
+
+def test_every_coded_pathway_can_be_reviewed(clients, db, people):
+    from smart_immigration.knowledge.pathways import load_pathways, questions
+    from smart_immigration.accounts.verifier import PROOF
+
+    assert PROOF.keys() <= questions().keys()
+    for pathway in load_pathways():
+        request_id = add_request(db, people["cand"], {"nationality": "Maroc"}, kind=None, destination=pathway["destinations"][0])
+        db.get(ImmigrationRequest, request_id).motive = pathway["motive"]
+        db.commit()
+        dossier = run_on(clients, request_id)["proposal"]["dossier"]
+        assert dossier["assessment"]["pathway"] == pathway["id"] and set(verdicts(dossier).values()) == {"UNKNOWN"}

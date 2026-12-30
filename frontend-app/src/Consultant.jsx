@@ -2,6 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { COUNTRIES, MOTIVES, STATUS } from "./labels.js";
 import Recommendation from "./Recommendation.jsx";
+import { ConsultantAppointments } from "./Appointments.jsx";
+import Compatibility from "./Compatibility.jsx";
+import Dashboard from "./Dashboard.jsx";
 import DossierReview from "./DossierReview.jsx";
 import { QuestionsToReview, useOrchestrations } from "./QuestionReview.jsx";
 import StatusTrack from "./StatusTrack.jsx";
@@ -42,12 +45,14 @@ export default function Consultant() {
       <h1>Demandes d'immigration</h1>
       <p className="muted">Les comptes sont vérifiés automatiquement. Ici, vous examinez les demandes et vous décidez.</p>
       <nav className="subnav" role="tablist">
-        {[["requests", "Demandes"], ["questions", `Questions à valider${waiting.length ? ` (${waiting.length})` : ""}`]].map(([k, v]) => (
+        {[["requests", "Demandes"], ["questions", `Questions à valider${waiting.length ? ` (${waiting.length})` : ""}`], ["appointments", "Rendez-vous"], ["stats", "Tableau de bord"]].map(([k, v]) => (
           <button key={k} role="tab" aria-selected={view === k} className={view === k ? "on" : ""} onClick={() => { setView(k); reload(); }}>{v}</button>
         ))}
       </nav>
       {tasksError && <p className="error" role="alert">{tasksError}</p>}
       {view === "questions" && <QuestionsToReview tasks={waiting} onDecided={reload} />}
+      {view === "appointments" && <ConsultantAppointments />}
+      {view === "stats" && <Dashboard />}
       <div hidden={view !== "requests"}>
       <div className="counts" role="tablist">
         {FILTERS.map(([k, v]) => (
@@ -64,6 +69,7 @@ export default function Consultant() {
           return (
             <article key={r.id} className="req">
               <h3>Demande {r.id} · {MOTIVES[r.motive]} · {COUNTRIES[r.destination] || r.destination} <span className={"status s-" + r.status}>{STATUS[r.status]}</span></h3>
+              <Compatibility score={r.compatibility} />
               <StatusTrack status={r.status} />
               {r.original_pdf && (
                 <p><a href={api.originalPdfUrl(r.id)}>Télécharger le PDF original · {r.original_pdf.filename}</a></p>
@@ -75,15 +81,15 @@ export default function Consultant() {
                 </li>)}</ul>
               </>}
               {!r.recommendation?.provided_fields && typeof r.profile?.project_description === "string" && r.profile.project_description && <p>{r.profile.project_description}</p>}
-              {Array.isArray(r.profile?.extracted_document?.fields) && (
-                <details>
-                  <summary>Champs relevés dans le spécimen</summary>
-                  <ul>{r.profile.extracted_document.fields.map((field, index) => field && (
+              {(r.profile?.extracted_documents ?? [r.profile?.extracted_document]).map((doc, i) => doc && (
+                <details key={doc.document_id}>
+                  <summary>Champs transmis · {r.original_pdf?.filename ?? r.documents[i]?.filename}</summary>
+                  <ul>{doc.fields.map((field, index) => field && (
                     <li key={index}>{String(field.field_name)} · {String(field.value ?? "À renseigner")}
                       {field.page ? ` · page ${field.page}` : ""}</li>
                   ))}</ul>
                 </details>
-              )}
+              ))}
               {r.profile?.supplements?.map((message, i) => <p key={i}>Complément du candidat · {message}</p>)}
               {r.profile?.orientation_interview && (
                 <details>
@@ -96,8 +102,8 @@ export default function Consultant() {
                 </details>
               )}
               <Recommendation rec={r.recommendation} />
-              {r.motive === "study" && r.destination === "CA" && (
-                <DossierReview request={r} task={tasks.find((t) => t.request_id === r.id)} closed={closed} onChange={reload} />
+              {r.recommendation?.coverage === "full" && (
+                <DossierReview request={r} task={tasks.find((t) => t.request_id === r.id)} closed={closed} onChange={() => { reload(); load(); }} />
               )}
               {r.decisions.map((d, i) => <p key={i} className="decision">{STATUS[d.decision]}. {d.reason}</p>)}
               {!closed && (

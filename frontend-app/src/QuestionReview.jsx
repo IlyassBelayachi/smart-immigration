@@ -69,7 +69,7 @@ export function QuestionsToReview({ tasks, onDecided }) {
 
   return (
     <section className="panel">
-      <p className="muted">Les agents se sont arrêtés sur ces questions. Votre message sera lu par le candidat.</p>
+      <p className="muted">Quand l’assistant n’a pas de réponse sûre, le candidat peut vous envoyer sa question. Elle arrive ici, et votre message lui sera affiché.</p>
       {error && <p className="error" role="alert">{error}</p>}
       {tasks.length === 0 && <p className="empty">Aucune question en attente.</p>}
       {tasks.map(task => (

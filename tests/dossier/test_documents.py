@@ -77,10 +77,10 @@ def test_ambiguous_and_missing_fields_remain_pending():
     assert _report([specimen])["pending_fields"] == 5
 
 
-def test_rejects_non_specimen_and_oversized_files():
+def test_accepts_unmarked_text_and_rejects_oversized_files():
     path = "/dossier/documents/acceptance"
     headers = {"Content-Type": "text/plain"}
-    assert client.post(path, content=b"Nom: Lina Exemple", headers=headers).status_code == 422
+    assert client.post(path, content=b"Nom: Lina Exemple", headers=headers).json()["fields"][0]["value"] == "Lina Exemple"
     assert client.post(path, content=b"x" * (2 * 1024 * 1024 + 1), headers=headers).status_code == 413
     assert client.post(path, content=b"SPECIMEN").status_code == 415
 
